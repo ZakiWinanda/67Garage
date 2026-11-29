@@ -1,0 +1,125 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\AdminBookingController;
+use App\Http\Controllers\AdminProductController;
+use App\Http\Controllers\AdminVoucherController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
+
+// ─── PUBLIC ROUTES ────────────────────────────────────────────
+Route::get('/', function() {
+    $banners = \App\Models\Banner::where('is_active', true)->orderBy('order')->get();
+    if ($banners->isEmpty()) {
+        $banners = collect([(object)[
+            'id' => 0,
+            'title' => 'Workshop 67 Garage',
+            'image_path' => 'images/galleries/facility_main.jpg'
+        ]]);
+    }
+    $promo = \App\Models\Promo::find(1);
+    $galleries = \App\Models\Gallery::latest()->get();
+    $capabilities = [
+        1 => \App\Models\Setting::get('capability_img_1', 'images/galleries/diagnostics_ac.jpg'),
+        2 => \App\Models\Setting::get('capability_img_2', 'images/galleries/engine_overhaul.jpg'),
+        3 => \App\Models\Setting::get('capability_img_3', 'images/galleries/understeel_lift.jpg'),
+    ];
+
+    return view('pages.home', compact('banners', 'promo', 'galleries', 'capabilities'));
+})->name('home');
+Route::get('/layanan', fn() => redirect(url('/#layanan')))->name('layanan');
+Route::get('/tentang', fn() => redirect(url('/#tentang')))->name('tentang');
+Route::get('/galeri', fn() => redirect(url('/#galeri')))->name('galeri');
+Route::get('/promo', fn() => redirect(url('/#promo')))->name('promo.public');
+Route::get('/blog', fn() => redirect(url('/#kontak')))->name('blog');
+Route::get('/kontak', fn() => redirect(url('/#kontak')))->name('kontak');
+Route::view('/offline', 'pages.offline')->name('offline');
+
+// ─── AUTH ROUTES ──────────────────────────────────────────────
+Route::middleware('guest')->group(function () {
+    Route::get('/login',    [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login',   [AuthController::class, 'login'])->name('login.process');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register',[AuthController::class, 'register'])->name('register.process');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// ─── CUSTOMER BOOKING & PROFILE ROUTES (REQUIRE LOGIN) ──────────
+Route::middleware('auth')->group(function () {
+    // User Profile & Riwayat
+    Route::get('/profil',                   [ProfileController::class, 'show'])->name('profile');
+    Route::put('/profil',                   [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profil/password',          [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Booking Routes
+    Route::get('/booking',                  [BookingController::class, 'create'])->name('booking.create');
+    Route::post('/booking',                 [BookingController::class, 'store'])->name('booking.store');
+    Route::post('/booking/check-voucher',   [BookingController::class, 'checkVoucher'])->name('booking.check-voucher');
+    Route::get('/booking/check-slots',      [BookingController::class, 'checkSlots'])->name('booking.check-slots');
+    Route::get('/booking/emergency',        [BookingController::class, 'createEmergency'])->name('booking.emergency');
+    Route::post('/booking/emergency',       [BookingController::class, 'storeEmergency'])->name('booking.emergency.store');
+    Route::get('/booking/riwayat',          fn() => redirect()->route('profile'))->name('booking.history');
+    Route::get('/booking/{booking}',        [BookingController::class, 'show'])->name('booking.show');
+    Route::post('/booking/{booking}/cancel', [BookingController::class, 'cancel'])->name('booking.cancel');
+});
+
+// ─── ADMIN ROUTES ─────────────────────────────────────────────
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
+    Route::get('/',                          [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/users',                     [AdminController::class, 'users'])->name('users');
+    Route::get('/users/create',              [AdminController::class, 'createUser'])->name('users.create');
+    Route::post('/users',                    [AdminController::class, 'storeUser'])->name('users.store');
+    Route::get('/users/{user}/edit',         [AdminController::class, 'editUser'])->name('users.edit');
+    Route::put('/users/{user}',              [AdminController::class, 'updateUser'])->name('users.update');
+    Route::delete('/users/{user}',           [AdminController::class, 'deleteUser'])->name('users.delete');
+    Route::get('/profile',                   [AdminController::class, 'profile'])->name('profile');
+    Route::put('/profile',                   [AdminController::class, 'updateProfile'])->name('profile.update');
+
+    // Admin Bookings Management
+    Route::get('/bookings',                  [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::put('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
+    Route::delete('/bookings/{booking}',     [AdminBookingController::class, 'destroy'])->name('bookings.destroy');
+    Route::post('/bookings/{booking}/resend-ticket', [AdminBookingController::class, 'resendTicket'])->name('bookings.resend-ticket');
+    Route::post('/bookings/{booking}/send-reminder', [AdminBookingController::class, 'sendReminder'])->name('bookings.send-reminder');
+    Route::post('/bookings/{booking}/items',         [AdminBookingController::class, 'addItem'])->name('bookings.items.add');
+    Route::delete('/bookings/{booking}/items/{item}',[AdminBookingController::class, 'removeItem'])->name('bookings.items.remove');
+    Route::get('/bookings/{booking}/receipt',        [AdminBookingController::class, 'receipt'])->name('bookings.receipt');
+    Route::post('/bookings/{booking}/send-receipt',  [AdminBookingController::class, 'sendReceipt'])->name('bookings.send-receipt');
+
+    // Admin Products / Inventaris Tambahan Management
+    Route::get('/products',                    [AdminProductController::class, 'index'])->name('products.index');
+    Route::post('/products',                   [AdminProductController::class, 'store'])->name('products.store');
+    Route::put('/products/{product}',          [AdminProductController::class, 'update'])->name('products.update');
+    Route::post('/products/{product}/toggle',  [AdminProductController::class, 'toggle'])->name('products.toggle');
+    Route::delete('/products/{product}',       [AdminProductController::class, 'destroy'])->name('products.destroy');
+
+    // Admin Voucher Management
+    Route::get('/vouchers',                  [AdminVoucherController::class, 'index'])->name('vouchers.index');
+    Route::post('/vouchers',                 [AdminVoucherController::class, 'store'])->name('vouchers.store');
+    Route::delete('/vouchers/{voucher}',     [AdminVoucherController::class, 'destroy'])->name('vouchers.destroy');
+    Route::post('/vouchers/{voucher}/toggle', [AdminVoucherController::class, 'toggle'])->name('vouchers.toggle');
+
+    // Admin Promo Management
+    Route::get('/promo',                     [AdminController::class, 'editPromo'])->name('promo');
+    Route::put('/promo',                     [AdminController::class, 'updatePromo'])->name('promo.update');
+
+    // Admin Gallery Management
+    Route::get('/gallery',                   [AdminController::class, 'gallery'])->name('gallery');
+    Route::post('/gallery',                  [AdminController::class, 'storeGallery'])->name('gallery.store');
+    Route::delete('/gallery/{gallery}',      [AdminController::class, 'destroyGallery'])->name('gallery.destroy');
+
+    // Admin Multi-Banner Management
+    Route::get('/banners',                   [AdminController::class, 'banners'])->name('banners');
+    Route::post('/banners',                  [AdminController::class, 'storeBanner'])->name('banners.store');
+    Route::delete('/banners/{banner}',       [AdminController::class, 'destroyBanner'])->name('banners.destroy');
+    Route::post('/banners/{banner}/toggle',  [AdminController::class, 'toggleBanner'])->name('banners.toggle');
+    Route::get('/hero',                      fn() => redirect()->route('admin.banners'))->name('hero');
+
+    // Admin Capabilities Management
+    Route::get('/capabilities',                  [AdminController::class, 'capabilities'])->name('capabilities');
+    Route::post('/capabilities/{sheet}',         [AdminController::class, 'updateCapability'])->name('capabilities.update');
+    Route::post('/capabilities/{sheet}/reset',   [AdminController::class, 'resetCapability'])->name('capabilities.reset');
+});
