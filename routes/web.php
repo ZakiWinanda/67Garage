@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\AdminBookingController;
 use App\Http\Controllers\AdminProductController;
+use App\Http\Controllers\AdminServiceController;
 use App\Http\Controllers\AdminVoucherController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -88,6 +89,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/bookings/{booking}/items/{item}',[AdminBookingController::class, 'removeItem'])->name('bookings.items.remove');
     Route::get('/bookings/{booking}/receipt',        [AdminBookingController::class, 'receipt'])->name('bookings.receipt');
     Route::post('/bookings/{booking}/send-receipt',  [AdminBookingController::class, 'sendReceipt'])->name('bookings.send-receipt');
+
+    // Admin Services / Paket Servis Management
+    Route::get('/services',                    [AdminServiceController::class, 'index'])->name('services.index');
+    Route::post('/services',                   [AdminServiceController::class, 'store'])->name('services.store');
+    Route::put('/services/{service}',          [AdminServiceController::class, 'update'])->name('services.update');
+    Route::post('/services/{service}/toggle',  [AdminServiceController::class, 'toggle'])->name('services.toggle');
+    Route::delete('/services/{service}',       [AdminServiceController::class, 'destroy'])->name('services.destroy');
 
     // Admin Products / Inventaris Tambahan Management
     Route::get('/products',                    [AdminProductController::class, 'index'])->name('products.index');

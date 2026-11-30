@@ -63,6 +63,12 @@
                 <i class="fas fa-calendar-check"></i> <span>Data Booking</span>
             </a>
 
+            <a href="{{ route('admin.services.index') }}"
+               class="sidebar-link {{ request()->routeIs('admin.services*') ? 'active' : '' }}"
+               id="navServices">
+                <i class="fas fa-wrench"></i> <span>Paket Servis</span>
+            </a>
+
             <a href="{{ route('admin.products.index') }}"
                class="sidebar-link {{ request()->routeIs('admin.products*') ? 'active' : '' }}"
                id="navProducts">
