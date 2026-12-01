@@ -232,6 +232,82 @@
         background: #fecaca;
         color: #b91c1c;
     }
+
+    /* Booking Stepper */
+    .booking-stepper {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 18px;
+        position: relative;
+    }
+    .stepper-step {
+        background: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 8px;
+        text-align: center;
+        position: relative;
+        transition: all 0.2s ease;
+    }
+    .stepper-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 6px;
+    }
+    .stepper-title {
+        font-size: 11.5px;
+        font-weight: 800;
+        color: #64748b;
+        line-height: 1.2;
+    }
+    .stepper-step.done {
+        background: #f0fdf4;
+        border-color: #86efac;
+    }
+    .stepper-step.done .stepper-num {
+        background: #16a34a;
+        color: #ffffff;
+    }
+    .stepper-step.done .stepper-title {
+        color: #166534;
+    }
+    .stepper-step.active {
+        background: #eff6ff;
+        border: 2px solid #2563eb;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+    }
+    .stepper-step.active .stepper-num {
+        background: #2563eb;
+        color: #ffffff;
+    }
+    .stepper-step.active .stepper-title {
+        color: #1e3a8a;
+    }
+    .stepper-step.cancelled {
+        background: #fef2f2;
+        border-color: #fecaca;
+    }
+    .stepper-step.cancelled .stepper-num {
+        background: #dc2626;
+        color: #ffffff;
+    }
+    .stepper-step.cancelled .stepper-title {
+        color: #991b1b;
+    }
+    @media (max-width: 576px) {
+        .booking-stepper {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
 </style>
 @endsection
 
@@ -542,120 +618,108 @@
                 </div>
             </div>
 
-            {{-- 3B. BARANG / SPAREPART TAMBAHAN DI LUAR PAKET & CETAK STRUK --}}
-            <div style="background:#ffffff;border:2px solid #cbd5e1;border-radius:12px;padding:18px;margin-bottom:20px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-                    <div>
-                        <h4 style="margin:0;font-size:14px;font-weight:800;color:var(--gray-900);">
-                            <i class="fas fa-boxes" style="color:#f59e0b;"></i> Barang / Sparepart Tambahan (Di Luar Paket)
-                        </h4>
-                        <span style="font-size:11.5px;color:var(--gray-500);">
-                            Tambahkan sparepart seperti busi, kampas rem, oli, dll. ke tagihan &amp; struk servis
-                        </span>
-                    </div>
-                    <button type="button" id="modalReceiptBtn" onclick="switchToReceiptModal()"
-                       style="background:#0f172a;color:#ffffff;padding:8px 14px;border-radius:6px;border:none;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-                        <i class="fas fa-receipt"></i> Pratinjau &amp; Kirim Struk Email
-                    </button>
-                </div>
-
-                {{-- Daftar Barang Tambahan --}}
-                <div id="modalItemsList" style="margin-bottom:12px;"></div>
-
-                {{-- Form Tambah Barang Baru --}}
-                <form id="modalAddItemForm" method="POST" action="" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#f8fafc;padding:12px;border-radius:8px;border:1px dashed #cbd5e1;">
-                    @csrf
-                    <input type="hidden" name="from_modal" value="detail">
-
-                    {{-- Dropdown Pilihan Produk --}}
-                    <select name="product_id" required style="flex:2;min-width:220px;height:38px;padding:6px 12px;font-size:12.5px;border:1.5px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#0f172a;outline:none;">
-                        <option value="">-- Pilih Produk Tambahan --</option>
-                        @foreach($products as $prod)
-                            <option value="{{ $prod->id }}" {{ $prod->stock <= 0 ? 'disabled' : '' }}>
-                                {{ $prod->name }} ({{ $prod->formatted_price }} | Stok: {{ $prod->stock }})
-                            </option>
-                        @endforeach
-                    </select>
-
-                    {{-- Stepper Jumlah / Quantity (Bisa Diklik & Ada Tombol +/-) --}}
-                    <div style="display:inline-flex;align-items:center;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:6px;overflow:hidden;height:38px;" title="Jumlah Barang">
-                        <button type="button" onclick="adjustItemQty(-1)" style="border:none;background:#f1f5f9;color:#0f172a;width:32px;height:100%;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;" title="Kurangi">
-                            <i class="fas fa-minus"></i>
-                        </button>
-                        <input type="number" id="addItemQtyInput" name="quantity" value="1" min="1" max="100" required
-                               style="width:50px;height:100%;text-align:center;border:none;font-size:13.5px;font-weight:800;color:#0f172a;padding:0;outline:none;background:#ffffff;"
-                               title="Klik untuk ketik jumlah secara manual">
-                        <button type="button" onclick="adjustItemQty(1)" style="border:none;background:#f1f5f9;color:#0f172a;width:32px;height:100%;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;" title="Tambah">
-                            <i class="fas fa-plus"></i>
-                        </button>
-                    </div>
-
-                    {{-- Tombol Tambah --}}
-                    <button type="submit" style="background:#1e3a8a;color:#ffffff;border:none;height:38px;padding:0 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;">
-                        <i class="fas fa-plus"></i> Tambah
-                    </button>
-                </form>
-            </div>
-
-            {{-- 4. UBAH STATUS BOOKING (TANPA DROPDOWN!) --}}
+            {{-- 4. STEPPER ALUR PENGERJAAN & STATUS BOOKING --}}
             <div style="background:#ffffff;border:2px solid var(--gray-200);border-radius:12px;padding:20px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
                     <div>
                         <h4 style="margin:0;font-size:15px;font-weight:800;color:var(--gray-900);">
-                            <i class="fas fa-sliders-h" style="color:#2563eb;"></i> Perbarui Status Reservasi
+                            <i class="fas fa-tasks" style="color:#2563eb;"></i> Tahapan Pengerjaan Servis
                         </h4>
                         <span style="font-size:12px;color:var(--gray-500);">
-                            Klik salah satu tombol pilihan di bawah untuk langsung mengganti status booking
+                            Ikuti langkah bertahap dari konfirmasi hingga servis selesai
                         </span>
                     </div>
                     <span id="modalCurrentStatusBadge"></span>
                 </div>
 
+                {{-- 4-Step Visual Stepper --}}
+                <div class="booking-stepper" id="modalBookingStepper">
+                    <div class="stepper-step" data-step="pending">
+                        <div class="stepper-num">1</div>
+                        <div class="stepper-title">Menunggu</div>
+                    </div>
+                    <div class="stepper-step" data-step="confirmed">
+                        <div class="stepper-num">2</div>
+                        <div class="stepper-title">Dikonfirmasi</div>
+                    </div>
+                    <div class="stepper-step" data-step="in_progress">
+                        <div class="stepper-num">3</div>
+                        <div class="stepper-title">Sedang Diproses</div>
+                    </div>
+                    <div class="stepper-step" data-step="completed">
+                        <div class="stepper-num">4</div>
+                        <div class="stepper-title">Selesai</div>
+                    </div>
+                </div>
+
+                {{-- BARANG / SPAREPART TAMBAHAN (Aktif saat Sedang Diproses, ringkasan saat Selesai) --}}
+                <div id="modalItemsSection" style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:16px;margin-bottom:16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                        <div>
+                            <h5 style="margin:0;font-size:13.5px;font-weight:800;color:var(--gray-900);">
+                                <i class="fas fa-boxes" style="color:#f59e0b;"></i> Barang / Sparepart Tambahan (Di Luar Paket)
+                            </h5>
+                            <span id="modalItemsSubtitle" style="font-size:11.5px;color:var(--gray-500);">
+                                Tambahkan sparepart yang digunakan selama proses pengerjaan
+                            </span>
+                        </div>
+                        <button type="button" id="modalReceiptBtn" onclick="switchToReceiptModal()"
+                           style="background:#0f172a;color:#ffffff;padding:7px 12px;border-radius:6px;border:none;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fas fa-receipt"></i> Pratinjau &amp; Kirim Struk Email
+                        </button>
+                    </div>
+
+                    {{-- Daftar Barang Tambahan --}}
+                    <div id="modalItemsList" style="margin-bottom:10px;"></div>
+
+                    {{-- Form Tambah Barang Baru (Hanya tampil saat status in_progress) --}}
+                    <form id="modalAddItemForm" method="POST" action="" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#ffffff;padding:10px;border-radius:8px;border:1px dashed #cbd5e1;">
+                        @csrf
+                        <input type="hidden" name="from_modal" value="detail">
+
+                        <select name="product_id" required style="flex:2;min-width:200px;height:38px;padding:6px 12px;font-size:12.5px;border:1.5px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#0f172a;outline:none;">
+                            <option value="">-- Pilih Produk Tambahan --</option>
+                            @foreach($products as $prod)
+                                <option value="{{ $prod->id }}" {{ $prod->stock <= 0 ? 'disabled' : '' }}>
+                                    {{ $prod->name }} ({{ $prod->formatted_price }} | Stok: {{ $prod->stock }})
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <div style="display:inline-flex;align-items:center;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:6px;overflow:hidden;height:38px;" title="Jumlah Barang">
+                            <button type="button" onclick="adjustItemQty(-1)" style="border:none;background:#f1f5f9;color:#0f172a;width:32px;height:100%;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;" title="Kurangi">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" id="addItemQtyInput" name="quantity" value="1" min="1" max="100" required
+                                   style="width:50px;height:100%;text-align:center;border:none;font-size:13.5px;font-weight:800;color:#0f172a;padding:0;outline:none;background:#ffffff;"
+                                   title="Klik untuk ketik jumlah secara manual">
+                            <button type="button" onclick="adjustItemQty(1)" style="border:none;background:#f1f5f9;color:#0f172a;width:32px;height:100%;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;" title="Tambah">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+
+                        <button type="submit" style="background:#1e3a8a;color:#ffffff;border:none;height:38px;padding:0 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fas fa-plus"></i> Tambah
+                        </button>
+                    </form>
+                </div>
+
+                {{-- Form Update Status & Catatan --}}
                 <form id="modalStatusForm" method="POST" action="">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="status" id="modalHiddenStatus">
 
-                    <div style="margin-bottom:14px;">
+                    <div id="modalAdminNotesGroup" style="margin-bottom:14px;">
                         <label for="modalAdminNotesInput" style="display:block;font-size:12px;font-weight:700;color:var(--gray-700);margin-bottom:4px;">
                             Catatan Bengkel untuk Pelanggan (Opsional)
                         </label>
                         <textarea name="admin_notes" id="modalAdminNotesInput" rows="2" class="form-input"
-                                  placeholder="" style="width:100%;font-size:13px;"></textarea>
+                                  placeholder="Contoh: Mekanik sedang menuju lokasi / Estimasi selesai 45 menit" style="width:100%;font-size:13px;"></textarea>
                     </div>
 
-                    {{-- PILIHAN TOMBOL STATUS LANGSUNG (UI-FRIENDLY & BEBAS DROPDOWN) --}}
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px;margin-top:14px;">
-                        {{-- Tombol Utama 1: Konfirmasi Booking (HIJAU) --}}
-                        <button type="button" class="btn-status-confirm" onclick="submitBookingStatus('confirmed')" style="padding:14px 18px;text-align:left;justify-content:flex-start;">
-                            <i class="fas fa-check-circle" style="font-size:22px;"></i>
-                            <div>
-                                <div style="font-size:15px;font-weight:800;">Konfirmasi Booking</div>
-                                <div style="font-size:11px;font-weight:500;opacity:0.9;">Terima pesanan & siap dikerjakan</div>
-                            </div>
-                        </button>
-
-                        {{-- Tombol Utama 2: Sudah Selesai (BIRU) --}}
-                        <button type="button" class="btn-status-completed" onclick="submitBookingStatus('completed')" style="padding:14px 18px;text-align:left;justify-content:flex-start;">
-                            <i class="fas fa-flag-checkered" style="font-size:22px;"></i>
-                            <div>
-                                <div style="font-size:15px;font-weight:800;">Sudah Selesai</div>
-                                <div style="font-size:11px;font-weight:500;opacity:0.9;">Pekerjaan servis telah rampung</div>
-                            </div>
-                        </button>
-                    </div>
-
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;">
-                        {{-- Tombol Opsi: Sedang Dikerjakan (UNGU) --}}
-                        <button type="button" class="btn-status-progress" onclick="submitBookingStatus('in_progress')">
-                            <i class="fas fa-wrench"></i> Sedang Dikerjakan
-                        </button>
-
-                        {{-- Tombol Opsi: Batalkan (MERAH) --}}
-                        <button type="button" class="btn-status-cancel" onclick="submitBookingStatus('cancelled')">
-                            <i class="fas fa-times-circle"></i> Batalkan Booking
-                        </button>
-                    </div>
+                    {{-- Aksi Stepper Kontekstual (Diisi dinamis oleh JS sesuai status aktif) --}}
+                    <div id="modalStepActions"></div>
                 </form>
             </div>
 
@@ -1038,10 +1102,11 @@ function openBookingModalByIndex(index) {
         itemsListEl.innerHTML = `<div style="font-size:12px;color:#94a3b8;padding:6px 0;">Belum ada barang tambahan pada servis ini.</div>`;
     }
 
-    // 5. Set Form Action & Admin Notes
+    // 5. Set Form Action, Admin Notes & Render Stepper
     const form = document.getElementById('modalStatusForm');
     form.action = `/admin/bookings/${b.id}/status`;
     document.getElementById('modalAdminNotesInput').value = b.admin_notes || '';
+    renderBookingStepper(b);
 
     // 6. Set Form Action Email & Status
     const resendForm = document.getElementById('modalResendTicketForm');
@@ -1246,9 +1311,129 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 @endif
 
+// Render Stepper & Tombol Aksi Kontekstual
+function renderBookingStepper(b) {
+    const order = ['pending', 'confirmed', 'in_progress', 'completed'];
+    const currentIdx = order.indexOf(b.status);
+    const isCancelled = b.status === 'cancelled';
+
+    document.querySelectorAll('#modalBookingStepper .stepper-step').forEach((el, idx) => {
+        el.classList.remove('done', 'active', 'cancelled');
+        const numEl = el.querySelector('.stepper-num');
+        if (isCancelled) {
+            if (idx === 0) {
+                el.classList.add('cancelled');
+                numEl.innerHTML = '<i class="fas fa-times"></i>';
+            } else {
+                numEl.textContent = idx + 1;
+            }
+        } else if (currentIdx !== -1) {
+            if (idx < currentIdx || (b.status === 'completed' && idx === 3)) {
+                el.classList.add('done');
+                numEl.innerHTML = '<i class="fas fa-check"></i>';
+            } else if (idx === currentIdx) {
+                el.classList.add('active');
+                numEl.textContent = idx + 1;
+            } else {
+                numEl.textContent = idx + 1;
+            }
+        }
+    });
+
+    // Tampilkan section Barang Tambahan saat "in_progress" (bisa tambah/hapus)
+    // atau saat "completed" jika sudah ada item tambahan (ringkasan saja)
+    const itemsSection = document.getElementById('modalItemsSection');
+    const addItemForm = document.getElementById('modalAddItemForm');
+    const itemsSubtitle = document.getElementById('modalItemsSubtitle');
+    const hasItems = (b.items || []).length > 0;
+
+    if (b.status === 'in_progress') {
+        itemsSection.style.display = 'block';
+        addItemForm.style.display = 'flex';
+        itemsSubtitle.textContent = 'Tambahkan sparepart/produk yang dibutuhkan selama proses pengerjaan';
+    } else if (b.status === 'completed' && hasItems) {
+        itemsSection.style.display = 'block';
+        addItemForm.style.display = 'none';
+        itemsSubtitle.textContent = 'Daftar barang tambahan yang tercatat pada servis ini';
+    } else {
+        itemsSection.style.display = 'none';
+    }
+
+    // Tampilkan hanya tombol untuk langkah saat ini (tidak menumpuk)
+    const notesGroup = document.getElementById('modalAdminNotesGroup');
+    const actionsEl = document.getElementById('modalStepActions');
+    notesGroup.style.display = (b.status === 'completed' || isCancelled) ? 'none' : 'block';
+
+    if (b.status === 'pending') {
+        actionsEl.innerHTML = `
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-status-confirm" onclick="submitBookingStatus('confirmed')" style="flex:2;min-width:220px;padding:13px 18px;text-align:left;justify-content:flex-start;">
+                    <i class="fas fa-check-circle" style="font-size:20px;"></i>
+                    <div>
+                        <div style="font-size:14.5px;font-weight:800;">Konfirmasi Booking</div>
+                        <div style="font-size:11px;font-weight:500;opacity:0.9;">Lanjut ke tahap Dikonfirmasi</div>
+                    </div>
+                </button>
+                <button type="button" class="btn-status-cancel" onclick="submitBookingStatus('cancelled')" style="flex:1;min-width:130px;height:52px;">
+                    <i class="fas fa-times-circle"></i> Batalkan
+                </button>
+            </div>
+        `;
+    } else if (b.status === 'confirmed') {
+        actionsEl.innerHTML = `
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-status-progress" onclick="submitBookingStatus('in_progress')" style="flex:2;min-width:220px;padding:13px 18px;justify-content:center;font-size:14.5px;">
+                    <i class="fas fa-wrench"></i> Mulai Kerjakan (Sedang Diproses)
+                </button>
+                <button type="button" class="btn-status-cancel" onclick="submitBookingStatus('cancelled')" style="flex:1;min-width:130px;height:48px;">
+                    <i class="fas fa-times-circle"></i> Batalkan
+                </button>
+            </div>
+        `;
+    } else if (b.status === 'in_progress') {
+        actionsEl.innerHTML = `
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-status-completed" onclick="submitBookingStatus('completed')" style="flex:2;min-width:220px;padding:13px 18px;text-align:left;justify-content:flex-start;">
+                    <i class="fas fa-flag-checkered" style="font-size:20px;"></i>
+                    <div>
+                        <div style="font-size:14.5px;font-weight:800;">Selesaikan Servis</div>
+                        <div style="font-size:11px;font-weight:500;opacity:0.9;">Tandai pekerjaan rampung &amp; finalisasi tagihan</div>
+                    </div>
+                </button>
+                <button type="button" class="btn-status-cancel" onclick="submitBookingStatus('cancelled')" style="flex:1;min-width:130px;height:52px;">
+                    <i class="fas fa-times-circle"></i> Batalkan
+                </button>
+            </div>
+        `;
+    } else if (b.status === 'completed') {
+        actionsEl.innerHTML = `
+            <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div style="color:#166534;font-size:13px;font-weight:700;">
+                    <i class="fas fa-check-circle"></i> Servis telah selesai! Anda dapat melihat atau mengirim struk resmi ke pelanggan.
+                </div>
+                <button type="button" onclick="switchToReceiptModal()" style="background:#16a34a;color:#fff;border:none;padding:9px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                    <i class="fas fa-receipt"></i> Lihat &amp; Kirim Struk
+                </button>
+            </div>
+        `;
+    } else {
+        actionsEl.innerHTML = `
+            <div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:8px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div style="color:#991b1b;font-size:13px;font-weight:700;">
+                    <i class="fas fa-ban"></i> Booking ini telah dibatalkan.
+                </div>
+                <button type="button" onclick="submitBookingStatus('pending')" style="background:#ffffff;color:#0f172a;border:1.5px solid #cbd5e1;padding:8px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">
+                    <i class="fas fa-undo"></i> Aktifkan Ulang
+                </button>
+            </div>
+        `;
+    }
+}
+
 // Submit Status langsung dari tombol pilihan (Tanpa Dropdown!)
 function submitBookingStatus(newStatus) {
     const statusNames = {
+        'pending': 'Menunggu Konfirmasi',
         'confirmed': 'Konfirmasi Booking',
         'completed': 'Sudah Selesai',
         'in_progress': 'Sedang Dikerjakan',

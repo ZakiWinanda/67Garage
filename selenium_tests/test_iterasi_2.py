@@ -521,3 +521,66 @@ def run_iterasi_2(driver, reporter: BlackBoxReporter):
         )
     except Exception as e:
         reporter.record("UC-16", "KS-08", "Mengelola Banner Promo", "Valid Partition", "Simpan promo", "Promo tersimpan", str(e), False)
+
+    # -------------------------------------------------------------------------
+    # UC-17 (KS-11): Kelola Paket Servis (Admin)
+    # -------------------------------------------------------------------------
+    try:
+        # Invalid Partition: Harga negatif (-10000)
+        driver.get(f"{BASE_URL}/admin/services")
+        safe_click(driver, wait_visible(driver, By.CSS_SELECTOR, "button[onclick='openAddServiceModal()']"))
+        wait_visible(driver, By.ID, "svcName").send_keys("Paket Invalid Negatif")
+        driver.find_element(By.ID, "svcCategory").send_keys("Perawatan Rutin")
+        dur_el = driver.find_element(By.ID, "svcDuration")
+        dur_el.clear()
+        dur_el.send_keys("60")
+        driver.find_element(By.ID, "svcPrice").send_keys("-10000")
+        safe_click(driver, driver.find_element(By.CSS_SELECTOR, "#serviceModalForm button[type='submit']"))
+        time.sleep(1)
+        rejected_svc = "Paket Invalid Negatif" not in driver.page_source
+        reporter.record(
+            "UC-17", "KS-11", "Kelola Paket Servis",
+            "Invalid Partition",
+            "name=Paket Invalid Negatif, price=-10000 (< 0)",
+            "Sistem menolak penyimpanan karena harga bernilai negatif (min=0)",
+            f"Penyimpanan paket tidak valid ditolak={rejected_svc}",
+            rejected_svc,
+        )
+
+        # Valid Partition: Tambah paket servis baru yang valid lalu bersihkan
+        driver.get(f"{BASE_URL}/admin/services")
+        svc_name = f"Servis Uji Selenium {unique_ts}"
+        safe_click(driver, wait_visible(driver, By.CSS_SELECTOR, "button[onclick='openAddServiceModal()']"))
+        wait_visible(driver, By.ID, "svcName").send_keys(svc_name)
+        driver.find_element(By.ID, "svcCategory").send_keys("Perawatan Rutin")
+        dur_el = driver.find_element(By.ID, "svcDuration")
+        dur_el.clear()
+        dur_el.send_keys("45")
+        driver.find_element(By.ID, "svcPrice").send_keys("175000")
+        driver.find_element(By.ID, "svcDesc").send_keys("Uji Equivalence Partitioning paket servis")
+        safe_click(driver, driver.find_element(By.CSS_SELECTOR, "#serviceModalForm button[type='submit']"))
+        time.sleep(1.2)
+
+        driver.get(f"{BASE_URL}/admin/services?search={svc_name}")
+        found_svc = svc_name in driver.page_source
+        if found_svc:
+            del_btns = driver.find_elements(By.CSS_SELECTOR, "form[action*='/admin/services/'] button[title='Hapus']")
+            if del_btns:
+                safe_click(driver, del_btns[0])
+                try:
+                    WebDriverWait(driver, 3).until(EC.alert_is_present())
+                    driver.switch_to.alert.accept()
+                    time.sleep(0.6)
+                except Exception:
+                    pass
+
+        reporter.record(
+            "UC-17", "KS-11", "Kelola Paket Servis",
+            "Valid Partition",
+            f"name={svc_name}, category=Perawatan Rutin, price=175000, duration=45",
+            "Paket servis tersimpan ke database dan tampil pada daftar paket servis",
+            f"Paket servis '{svc_name}' tampil di tabel={found_svc}",
+            found_svc,
+        )
+    except Exception as e:
+        reporter.record("UC-17", "KS-11", "Kelola Paket Servis", "Valid/Invalid Partition", "CRUD paket servis", "Paket servis tersimpan", str(e), False)
