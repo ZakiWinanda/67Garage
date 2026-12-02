@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Voucher;
 use App\Mail\BookingTicketMail;
+use App\Services\WebPushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
@@ -165,6 +166,15 @@ class BookingController extends Controller
             'status'            => 'pending',
         ]);
 
+        // Kirim Push Notification PWA ke semua Admin
+        $custName = auth()->user()?->name ?? 'Pelanggan';
+        WebPushService::sendToAdmins(
+            '🚨 Panggilan Mekanik Darurat!',
+            "{$custName} ({$booking->license_plate}) — {$booking->emergency_address}",
+            '/admin/bookings?status=pending',
+            'emergency-' . $booking->id
+        );
+
         // Kirim tiket booking via email ke pelanggan
         try {
             $user = auth()->user();
@@ -282,6 +292,16 @@ class BookingController extends Controller
             }
             throw $e;
         }
+
+        // Kirim Push Notification PWA ke semua Admin
+        $custName = auth()->user()?->name ?? 'Pelanggan';
+        $svcName  = $booking->service?->name ?? 'Servis Bengkel';
+        WebPushService::sendToAdmins(
+            '📅 Booking Servis Baru!',
+            "{$custName} ({$booking->license_plate}) — {$svcName}",
+            '/admin/bookings?status=pending',
+            'booking-' . $booking->id
+        );
 
         // Kirim tiket booking via email ke pelanggan
         try {

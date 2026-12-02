@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\AdminBookingController;
 use App\Http\Controllers\AdminProductController;
+use App\Http\Controllers\AdminPushController;
 use App\Http\Controllers\AdminServiceController;
 use App\Http\Controllers\AdminVoucherController;
 use App\Http\Controllers\ProfileController;
@@ -130,4 +131,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/capabilities',                  [AdminController::class, 'capabilities'])->name('capabilities');
     Route::post('/capabilities/{sheet}',         [AdminController::class, 'updateCapability'])->name('capabilities.update');
     Route::post('/capabilities/{sheet}/reset',   [AdminController::class, 'resetCapability'])->name('capabilities.reset');
+
+    // Admin PWA Push Notifications
+    Route::post('/push/subscribe',               [AdminPushController::class, 'subscribe'])->name('push.subscribe');
+    Route::post('/push/unsubscribe',             [AdminPushController::class, 'unsubscribe'])->name('push.unsubscribe');
+    Route::get('/notifications/check',           [AdminPushController::class, 'check'])->name('notifications.check');
 });

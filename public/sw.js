@@ -3,7 +3,7 @@
  * Industrial Workshop & Roadside Service
  */
 
-const CACHE_NAME = '67garage-pwa-v2';
+const CACHE_NAME = '67garage-pwa-v3';
 const PRECACHE_ASSETS = [
     '/',
     '/offline',
@@ -104,4 +104,55 @@ self.addEventListener('fetch', (event) => {
             })
         );
     }
+});
+
+// 4. WEB PUSH NOTIFICATIONS (Instagram / WhatsApp style background notifications)
+self.addEventListener('push', (event) => {
+    let data = {
+        title: '67 Garage',
+        body: 'Ada pesanan baru masuk!',
+        url: '/admin/bookings',
+        tag: '67garage-notif',
+        icon: '/images/icons/icon-192x192.png',
+        badge: '/images/icons/icon-192x192.png'
+    };
+
+    if (event.data) {
+        try {
+            data = Object.assign(data, event.data.json());
+        } catch (e) {
+            data.body = event.data.text();
+        }
+    }
+
+    event.waitUntil(
+        self.registration.showNotification(data.title, {
+            body: data.body,
+            icon: data.icon,
+            badge: data.badge,
+            tag: data.tag,
+            renotify: true,
+            vibrate: [200, 100, 200],
+            data: { url: data.url || '/admin/bookings' }
+        })
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const targetUrl = (event.notification.data && event.notification.data.url) || '/admin/bookings';
+
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+            for (const client of windowClients) {
+                if (client.url.includes('/admin') && 'focus' in client) {
+                    client.navigate(targetUrl);
+                    return client.focus();
+                }
+            }
+            if (clients.openWindow) {
+                return clients.openWindow(targetUrl);
+            }
+        })
+    );
 });
