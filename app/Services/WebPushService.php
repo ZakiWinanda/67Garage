@@ -32,13 +32,21 @@ class WebPushService
         $errors = [];
 
         try {
-            $webPush = new WebPush([
-                'VAPID' => [
-                    'subject'    => $subject,
-                    'publicKey'  => $publicKey,
-                    'privateKey' => $privateKey,
+            $webPush = new WebPush(
+                [
+                    'VAPID' => [
+                        'subject'    => $subject,
+                        'publicKey'  => $publicKey,
+                        'privateKey' => $privateKey,
+                    ],
                 ],
-            ]);
+                [],
+                null,
+                null,
+                null,
+                null,
+                Log::getLogger()
+            );
 
             $payload = json_encode([
                 'title' => $title,
