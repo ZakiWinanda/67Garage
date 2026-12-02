@@ -40,7 +40,10 @@ class WebPushService
                         'privateKey' => $privateKey,
                     ],
                 ],
-                [],
+                [
+                    'TTL'     => 86400,
+                    'urgency' => 'high',
+                ],
                 null,
                 null,
                 null,
