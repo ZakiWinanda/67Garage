@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\PushSubscription;
+use App\Services\WebPushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -41,6 +42,18 @@ class AdminPushController extends Controller
         PushSubscription::where('endpoint_hash', hash('sha256', $request->endpoint))->delete();
 
         return response()->json(['status' => 'unsubscribed']);
+    }
+
+    public function testPush()
+    {
+        $result = WebPushService::sendToAdmins(
+            '🔔 Tes Notif PWA 67 Garage',
+            'Notifikasi push server ke perangkat Admin berfungsi normal!',
+            '/admin/bookings?status=pending',
+            'test-' . time()
+        );
+
+        return response()->json($result);
     }
 
     /**

@@ -135,5 +135,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Admin PWA Push Notifications
     Route::post('/push/subscribe',               [AdminPushController::class, 'subscribe'])->name('push.subscribe');
     Route::post('/push/unsubscribe',             [AdminPushController::class, 'unsubscribe'])->name('push.unsubscribe');
+    Route::post('/push/test',                    [AdminPushController::class, 'testPush'])->name('push.test');
     Route::get('/notifications/check',           [AdminPushController::class, 'check'])->name('notifications.check');
 });

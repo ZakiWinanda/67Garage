@@ -161,6 +161,11 @@
                         <div id="adminNotifList" style="max-height:280px;overflow-y:auto;">
                             <div style="padding:18px;text-align:center;font-size:12px;color:#64748b;">Memuat notifikasi...</div>
                         </div>
+                        <div style="padding:10px 14px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                            <button type="button" onclick="sendTestPushFromServer()" style="background:#0f172a;color:#ffffff;border:none;padding:6px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;width:100%;">
+                                <i class="fas fa-paper-plane"></i> Tes Kirim Push ke HP
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -311,9 +316,10 @@
     async function initAdminPushAndNotifications() {
         if ('serviceWorker' in navigator && 'PushManager' in window && VAPID_PUBLIC_KEY) {
             try {
-                await navigator.serviceWorker.register('/sw.js');
-                const reg = await navigator.serviceWorker.ready;
-                const sub = await reg.pushManager.getSubscription();
+                const reg = await navigator.serviceWorker.register('/sw.js');
+                await reg.update();
+                const readyReg = await navigator.serviceWorker.ready;
+                const sub = await readyReg.pushManager.getSubscription();
                 updatePushButtonUI(!!sub);
             } catch (e) {
                 console.warn('SW init error:', e);
@@ -321,6 +327,23 @@
         }
         pollAdminNotifications();
         setInterval(pollAdminNotifications, 15000);
+    }
+
+    async function sendTestPushFromServer() {
+        try {
+            const res = await fetch("{{ route('admin.push.test') }}", {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN }
+            });
+            const data = await res.json();
+            if (data.ok) {
+                alert(`Push terkirim ke ${data.sent}/${data.total} perangkat!`);
+            } else {
+                alert(`Gagal kirim push: ${data.reason || (data.errors && data.errors.join(', ')) || 'Periksa VAPID & subscription.'} (Total sub: ${data.total ?? 0})`);
+            }
+        } catch (err) {
+            alert('Error tes push: ' + err.message);
+        }
     }
 
     async function toggleAdminPush() {
