@@ -309,48 +309,23 @@
         }
     }
 
+    #printOnlyWrapper {
+        display: none;
+    }
+
     @media print {
         @page {
             margin: 10mm;
         }
-        .admin-sidebar,
-        .admin-topbar,
-        .admin-bottom-nav,
-        .admin-drawer-overlay,
-        .admin-action-bar,
-        .admin-flash-wrap,
-        .filter-chips-bar,
-        .admin-card,
-        #bookingModalOverlay {
+        body > *:not(#printOnlyWrapper) {
             display: none !important;
         }
-        .admin-main {
-            margin-left: 0 !important;
-            padding: 0 !important;
-        }
-        #receiptModalOverlay {
-            position: static !important;
-            inset: auto !important;
-            background: transparent !important;
-            padding: 0 !important;
+        #printOnlyWrapper {
             display: block !important;
-        }
-        #receiptModalOverlay .booking-modal-card {
-            border: none !important;
-            box-shadow: none !important;
-            max-height: none !important;
-            overflow: visible !important;
             width: 100% !important;
-            max-width: 100% !important;
+            background: #ffffff !important;
         }
-        #receiptModalOverlay .booking-modal-header,
-        #receiptModalOverlay .receipt-sidebar-actions {
-            display: none !important;
-        }
-        #receiptModalOverlay .booking-modal-body {
-            padding: 0 !important;
-        }
-        #printableReceiptPaper {
+        #printOnlyWrapper #printableReceiptPaper {
             max-width: 380px !important;
             margin: 0 auto !important;
             border: 2px solid #111827 !important;
@@ -954,7 +929,7 @@
                     </div>
 
                     {{-- Tombol Cetak Fisik --}}
-                    <button type="button" onclick="window.print()" style="width:100%;background:#ffffff;color:#334155;border:1.5px solid #cbd5e1;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
+                    <button type="button" onclick="printReceiptOnly()" style="width:100%;background:#ffffff;color:#334155;border:1.5px solid #cbd5e1;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
                         <i class="fas fa-print"></i> Cetak / Simpan Fisik
                     </button>
 
@@ -1316,6 +1291,27 @@ function closeReceiptModal() {
         overlay.classList.remove('active');
         document.body.style.overflow = 'auto';
     }
+}
+
+function printReceiptOnly() {
+    const paper = document.getElementById('printableReceiptPaper');
+    if (!paper) return;
+
+    const oldWrap = document.getElementById('printOnlyWrapper');
+    if (oldWrap) oldWrap.remove();
+
+    const wrap = document.createElement('div');
+    wrap.id = 'printOnlyWrapper';
+    wrap.appendChild(paper.cloneNode(true));
+    document.body.appendChild(wrap);
+
+    const cleanup = () => {
+        const w = document.getElementById('printOnlyWrapper');
+        if (w) w.remove();
+        window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
 }
 
 function switchToReceiptModal() {
