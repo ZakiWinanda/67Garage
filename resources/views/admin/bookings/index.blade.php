@@ -308,6 +308,55 @@
             grid-template-columns: repeat(2, 1fr);
         }
     }
+
+    @media print {
+        @page {
+            margin: 10mm;
+        }
+        .admin-sidebar,
+        .admin-topbar,
+        .admin-bottom-nav,
+        .admin-drawer-overlay,
+        .admin-action-bar,
+        .admin-flash-wrap,
+        .filter-chips-bar,
+        .admin-card,
+        #bookingModalOverlay {
+            display: none !important;
+        }
+        .admin-main {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        #receiptModalOverlay {
+            position: static !important;
+            inset: auto !important;
+            background: transparent !important;
+            padding: 0 !important;
+            display: block !important;
+        }
+        #receiptModalOverlay .booking-modal-card {
+            border: none !important;
+            box-shadow: none !important;
+            max-height: none !important;
+            overflow: visible !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        #receiptModalOverlay .booking-modal-header,
+        #receiptModalOverlay .receipt-sidebar-actions {
+            display: none !important;
+        }
+        #receiptModalOverlay .booking-modal-body {
+            padding: 0 !important;
+        }
+        #printableReceiptPaper {
+            max-width: 380px !important;
+            margin: 0 auto !important;
+            border: 2px solid #111827 !important;
+            box-shadow: none !important;
+        }
+    }
 </style>
 @endsection
 
@@ -804,7 +853,7 @@
             <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:20px;align-items:start;">
 
                 {{-- KOLOM KIRI: PRATINJAU STRUK --}}
-                <div style="background:#ffffff;border:2px solid var(--ink);padding:20px;font-family:'Courier New', Courier, monospace;font-size:12.5px;color:#111827;">
+                <div id="printableReceiptPaper" style="background:#ffffff;border:2px solid var(--ink);padding:20px;font-family:'Courier New', Courier, monospace;font-size:12.5px;color:#111827;">
                     <div style="text-align:center;border-bottom:2px dashed #111827;padding-bottom:12px;margin-bottom:12px;">
                         <div style="font-family:'Archivo', sans-serif;font-size:20px;font-weight:900;letter-spacing:1px;">67 GARAGE</div>
                         <div style="font-size:11px;font-weight:700;">WORKSHOP &amp; ROADSIDE SERVICE</div>
@@ -862,7 +911,7 @@
                 </div>
 
                 {{-- KOLOM KANAN: STATUS & PENGIRIMAN STRUK KE EMAIL PELANGGAN (READ-ONLY) --}}
-                <div style="display:flex;flex-direction:column;gap:14px;">
+                <div class="receipt-sidebar-actions" style="display:flex;flex-direction:column;gap:14px;">
 
                     {{-- Panel Pengiriman Email --}}
                     <div style="background:#ffffff;border:2px solid #0f172a;border-radius:10px;padding:18px;">
