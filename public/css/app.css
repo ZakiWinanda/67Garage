@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    67 GARAGE â€” DESIGN TASTE FRONTEND SYSTEM
    Dominant Palette: PUTIH, HITAM, KUNING BENGKEL
    High-contrast Automotive Racing & Workshop Spec
@@ -3626,4 +3626,60 @@ i.desktop-only {
         color: var(--accent) !important;
         transform: scale(1.08) !important;
     }
+}
+
+
+/* ========================================================
+   LARAVEL PAGINATION (BOOTSTRAP 5 + SAFETY SVG RULE)
+   ======================================================== */
+nav[role="navigation"] svg {
+    width: 16px;
+    height: 16px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    gap: 6px;
+    align-items: center;
+}
+
+.pagination .page-item .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink, #0f172a);
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.pagination .page-item .page-link:hover {
+    background: #f1f5f9;
+    border-color: var(--ink, #0f172a);
+}
+
+.pagination .page-item.active .page-link {
+    background: var(--ink, #0f172a);
+    color: #ffffff;
+    border-color: var(--ink, #0f172a);
+}
+
+.pagination .page-item.disabled .page-link {
+    color: #94a3b8;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    pointer-events: none;
 }
