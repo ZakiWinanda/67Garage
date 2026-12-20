@@ -197,7 +197,7 @@
                         <td style="background:#0f172a;padding:20px 32px;text-align:center;color:#94a3b8;font-size:12px;line-height:1.6;">
                             <div style="color:#ffffff;font-weight:700;margin-bottom:4px;">67 GARAGE SURABAYA</div>
                             Jl. Jemursari XIX E No.16, Kec. Wonocolo, Surabaya<br>
-                            Hotline / WhatsApp: 0812-9730-6767<br>
+                            Hotline / WhatsApp: 0817-376-767<br>
                             <span style="color:#64748b;font-size:11px;">Simpan email struk ini sebagai bukti resmi layanan &amp; garansi servis.</span>
                         </td>
                     </tr>

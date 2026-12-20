@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // STICKY CTA WHATSAPP BUTTON
     // ===========================
     const waBtn = document.createElement('a');
-    waBtn.href = 'https://wa.me/6281297306767';
+    waBtn.href = 'https://wa.me/62817376767';
     waBtn.target = '_blank';
     waBtn.id = 'floatingWA';
     waBtn.innerHTML = '<i class="fab fa-whatsapp"></i>';

@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
                     if (cached) return cached;
                     const fallback = await caches.match('/offline');
                     if (fallback) return fallback;
-                    return new Response('Status: Luar Jaringan (Offline). Hubungi 67 Garage di 0812-9730-6767.', {
+                    return new Response('Status: Luar Jaringan (Offline). Hubungi 67 Garage di 0817-376-767.', {
                         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
                     });
                 })

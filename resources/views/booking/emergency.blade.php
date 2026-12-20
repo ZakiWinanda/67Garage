@@ -245,8 +245,8 @@
                                 </div>
                                 <div style="font-size:12px;color:#7f1d1d;">
                                     Hubungi langsung Hotline Darurat 67 Garage via WhatsApp:
-                                    <a href="https://wa.me/6281297306767?text=Halo%2067%20Garage,%20saya%20butuh%20mekanik%20darurat%20di%20Surabaya" target="_blank" style="font-weight:700;color:#dc2626;text-decoration:underline;">
-                                        0812-97306767
+                                    <a href="https://wa.me/62817376767?text=Halo%2067%20Garage,%20saya%20butuh%20mekanik%20darurat%20di%20Surabaya" target="_blank" style="font-weight:700;color:#dc2626;text-decoration:underline;">
+                                        0817-376-767
                                     </a>
                                 </div>
                             </div>

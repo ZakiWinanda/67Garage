@@ -184,7 +184,7 @@
                             </div>
                             <div>Jl. Jemursari XIX E No.16, Jemur Wonosari, Kec. Wonocolo, Surabaya, Jawa Timur 60237</div>
                             <div style="margin-top:6px;">
-                                WhatsApp: <a href="https://wa.me/6281297306767" style="color:#2563eb;text-decoration:none;">0812-9730-6767</a> &bull;
+                                WhatsApp: <a href="https://wa.me/62817376767" style="color:#2563eb;text-decoration:none;">0817-376-767</a> &bull;
                                 Email: <a href="mailto:info@67garage.com" style="color:#2563eb;text-decoration:none;">info@67garage.com</a>
                             </div>
                             <div style="margin-top:12px;font-size:11px;color:#94a3b8;">

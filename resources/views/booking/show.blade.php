@@ -135,7 +135,7 @@
                         @else
                             <div style="font-size:12px;color:var(--gray-600);line-height:1.5;background:var(--gray-50);padding:10px 12px;border-radius:8px;">
                                 <i class="fas fa-map-marker-alt" style="color:#dc2626;"></i> <strong>Lokasi Bengkel 67 Garage:</strong><br>
-                                Jl. Jemursari XIX E No.16, Jemur Wonosari, Kec. Wonocolo, Surabaya, Jawa Timur 60237 (Telp: 0812-9730-6767)
+                                Jl. Jemursari XIX E No.16, Jemur Wonosari, Kec. Wonocolo, Surabaya, Jawa Timur 60237 (Telp: 0817-376-767)
                             </div>
                         @endif
                     </div>

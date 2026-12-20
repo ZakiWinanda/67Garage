@@ -177,8 +177,8 @@
     {{-- Direct Emergency Call Strip --}}
     <div class="mobile-hotline-strip">
         <div class="hotline-label">HOTLINE MEKANIK SIAGA:</div>
-        <a href="tel:081297306767" class="hotline-phone">
-            <i class="fas fa-phone-alt"></i> 0812-9730-6767
+        <a href="tel:0817376767" class="hotline-phone">
+            <i class="fas fa-phone-alt"></i> 0817-376-767
         </a>
     </div>
 

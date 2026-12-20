@@ -832,7 +832,7 @@
                     <div style="text-align:center;border-bottom:2px dashed #111827;padding-bottom:12px;margin-bottom:12px;">
                         <div style="font-family:'Archivo', sans-serif;font-size:20px;font-weight:900;letter-spacing:1px;">67 GARAGE</div>
                         <div style="font-size:11px;font-weight:700;">WORKSHOP &amp; ROADSIDE SERVICE</div>
-                        <div style="font-size:11px;color:#4b5563;margin-top:2px;">Jl. Jemursari XIX E No.16, Surabaya &bull; 0812-9730-6767</div>
+                        <div style="font-size:11px;color:#4b5563;margin-top:2px;">Jl. Jemursari XIX E No.16, Surabaya &bull; 0817-376-767</div>
                     </div>
 
                     <div style="line-height:1.6;border-bottom:1px dashed #9ca3af;padding-bottom:10px;margin-bottom:10px;">

@@ -160,7 +160,7 @@ class AdminController extends Controller
                 'voucher_code'    => 'GARAGE67',
                 'benefits'        => "Ganti Oli Gratis\nCek 20 Titik\nCuci Mobil Gratis",
                 'button_text'     => 'Klaim Promo',
-                'button_link'     => 'https://wa.me/6281297306767',
+                'button_link'     => 'https://wa.me/62817376767',
                 'banner_image'    => null,
             ]
         );
@@ -201,7 +201,7 @@ class AdminController extends Controller
             'voucher_code'    => $request->filled('voucher_code') ? strtoupper(trim($request->voucher_code)) : null,
             'benefits'        => $request->benefits,
             'button_text'     => $request->button_text ?: 'Klaim Promo',
-            'button_link'     => $request->button_link ?: 'https://wa.me/6281297306767',
+            'button_link'     => $request->button_link ?: 'https://wa.me/62817376767',
         ];
 
         // Jika upload gambar banner baru

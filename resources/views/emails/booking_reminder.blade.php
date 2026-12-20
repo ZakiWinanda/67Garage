@@ -157,7 +157,7 @@
                             <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">
                                 Bengkel 67 Garage Surabaya
                             </div>
-                            <div>Ada kendala jadwal atau ingin ubah jam? Hubungi kami via WhatsApp: <a href="https://wa.me/6281297306767" style="color:#2563eb;text-decoration:none;font-weight:700;">0812-9730-6767</a></div>
+                            <div>Ada kendala jadwal atau ingin ubah jam? Hubungi kami via WhatsApp: <a href="https://wa.me/62817376767" style="color:#2563eb;text-decoration:none;font-weight:700;">0817-376-767</a></div>
                             <div style="margin-top:10px;font-size:11px;color:#94a3b8;">
                                 Email pengingat ini dikirim otomatis H-1 sebelum jadwal kunjungan Anda.
                             </div>

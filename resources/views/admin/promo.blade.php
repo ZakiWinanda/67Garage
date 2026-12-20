@@ -297,7 +297,7 @@
                         Link / URL Tujuan
                     </label>
                     <input type="text" id="button_link" name="button_link" value="{{ old('button_link', $promo->button_link) }}"
-                           placeholder="Contoh: https://wa.me/6281297306767 atau /booking" class="form-input" style="width:100%;">
+                           placeholder="Contoh: https://wa.me/62817376767 atau /booking" class="form-input" style="width:100%;">
                     <span style="font-size:11px;color:var(--gray-500);margin-top:2px;display:block;">
                         * Dapat diisi link WhatsApp, link halaman booking (<code style="background:#eee;padding:1px 4px;">/booking</code>), atau URL lainnya.
                     </span>

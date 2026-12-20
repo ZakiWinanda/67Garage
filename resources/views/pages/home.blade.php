@@ -126,7 +126,7 @@
         @if($promo->display_mode === 'banner' && $promo->banner_image)
             {{-- MODE BANNER POSTER GAMBAR --}}
             <div class="promo-banner-wrapper">
-                <a href="{{ $promo->button_link ?: 'https://wa.me/6281297306767' }}" target="_blank" class="promo-banner-link">
+                <a href="{{ $promo->button_link ?: 'https://wa.me/62817376767' }}" target="_blank" class="promo-banner-link">
                     <img src="{{ asset($promo->banner_image) }}" alt="{{ $promo->title ?: 'Promo Spesial 67 Garage' }}" class="promo-banner-img">
                 </a>
             </div>
@@ -173,7 +173,7 @@
                     @endif
 
                     <div class="promo-action" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-                        <a href="{{ $promo->button_link ?: 'https://wa.me/6281297306767' }}" target="_blank" class="btn btn-primary btn-lg">
+                        <a href="{{ $promo->button_link ?: 'https://wa.me/62817376767' }}" target="_blank" class="btn btn-primary btn-lg">
                             {{ $promo->button_text ?: 'Klaim Promo Sekarang' }}
                         </a>
                         @if($promo->voucher_code)
@@ -489,7 +489,7 @@
                 <div style="padding-top: 1.5rem; border-top: 1px dashed #444;">
                     <div style="font-size: var(--text-xs); color: #888; text-transform: uppercase;">HOTLINE MEKANIK SIAGA:</div>
                     <div style="font-family: var(--font-sans); font-stretch: 65%; font-weight: 800; font-size: 1.75rem; color: var(--accent);">
-                        0812-9730-6767
+                        0817-376-767
                     </div>
                 </div>
             </div>
@@ -525,7 +525,7 @@
 
                 <div class="location-contact-list">
                     <div><strong>Alamat:</strong> Jl. Jemursari XIX E No.16, Jemur Wonosari, Kec. Wonocolo, Surabaya, Jawa Timur 60237</div>
-                    <div><strong>WhatsApp:</strong> 0812-9730-6767</div>
+                    <div><strong>WhatsApp:</strong> 0817-376-767</div>
                     <div><strong>Email:</strong> support@67garage.com</div>
                 </div>
 

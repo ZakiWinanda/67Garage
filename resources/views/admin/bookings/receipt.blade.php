@@ -185,7 +185,7 @@
             <div style="font-size:12px;font-weight:700;letter-spacing:0.5px;">WORKSHOP & ROADSIDE SERVICE</div>
             <div style="font-size:11.5px;color:#374151;margin-top:4px;">
                 Jl. Jemursari XIX E No.16, Wonocolo, Surabaya<br>
-                Hotline / WhatsApp: 0812-9730-6767
+                Hotline / WhatsApp: 0817-376-767
             </div>
         </div>
 

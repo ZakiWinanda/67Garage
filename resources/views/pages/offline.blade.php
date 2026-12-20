@@ -28,8 +28,8 @@
             <div style="font-size:13px;color:#78350F;margin-bottom:12px;line-height:1.4;">
                 Panggilan telepon darurat tetap dapat dilakukan langsung melalui pulsa seluler biasa tanpa koneksi internet data:
             </div>
-            <a href="tel:081297306767" class="btn btn-emergency btn-block" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:0.85rem;font-size:14px;">
-                <i class="fas fa-phone-volume"></i> Telepon Montir: 0812-9730-6767
+            <a href="tel:0817376767" class="btn btn-emergency btn-block" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:0.85rem;font-size:14px;">
+                <i class="fas fa-phone-volume"></i> Telepon Montir: 0817-376-767
             </a>
         </div>
 

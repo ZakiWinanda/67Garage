@@ -115,7 +115,7 @@
                 </div>
                 <div style="display:flex;justify-content:space-between;">
                     <span>Hotline Darurat:</span>
-                    <strong class="tabular">0812-9730-6767</strong>
+                    <strong class="tabular">0817-376-767</strong>
                 </div>
             </div>
         </div>
