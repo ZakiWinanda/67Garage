@@ -11,6 +11,7 @@ class Booking extends Model
 
     public const MAX_PER_SLOT = 3;
     public const AVAILABLE_HOURS = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+    public const SATURDAY_HOURS  = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00'];
 
     protected $fillable = [
         'booking_code',
@@ -149,10 +150,36 @@ class Booking extends Model
     }
 
     /**
+     * Ambil daftar jam operasional berdasarkan hari dari tanggal booking:
+     * - Senin–Jumat: 08:00 - 17:00 WIB
+     * - Sabtu:       08:00 - 15:00 WIB
+     * - Minggu:      Tutup untuk booking reguler (khusus panggilan darurat)
+     */
+    public static function getAvailableHoursForDate(string $date): array
+    {
+        $dayOfWeek = \Carbon\Carbon::parse($date)->dayOfWeek;
+
+        if ($dayOfWeek === \Carbon\Carbon::SUNDAY) {
+            return [];
+        }
+
+        if ($dayOfWeek === \Carbon\Carbon::SATURDAY) {
+            return self::SATURDAY_HOURS;
+        }
+
+        return self::AVAILABLE_HOURS;
+    }
+
+    /**
      * Cek ketersediaan slot waktu pada tanggal tertentu (maksimal 3 per slot)
      */
     public static function getSlotAvailability(string $date): array
     {
+        $allowedHours = self::getAvailableHoursForDate($date);
+        if (empty($allowedHours)) {
+            return [];
+        }
+
         $counts = self::where('booking_date', $date)
             ->where('booking_type', 'regular')
             ->where('status', '!=', 'cancelled')
@@ -162,7 +189,7 @@ class Booking extends Model
             ->all();
 
         $slots = [];
-        foreach (self::AVAILABLE_HOURS as $hour) {
+        foreach ($allowedHours as $hour) {
             $booked = (int)($counts[$hour] ?? 0);
             $remaining = max(0, self::MAX_PER_SLOT - $booked);
             $slots[$hour] = [
@@ -182,6 +209,10 @@ class Booking extends Model
      */
     public static function isSlotAvailable(string $date, string $time): bool
     {
+        if (!in_array($time, self::getAvailableHoursForDate($date), true)) {
+            return false;
+        }
+
         $count = self::where('booking_date', $date)
             ->where('booking_time', $time)
             ->where('booking_type', 'regular')

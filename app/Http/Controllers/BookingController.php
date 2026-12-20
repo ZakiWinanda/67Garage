@@ -21,7 +21,8 @@ class BookingController extends Controller
     public function create()
     {
         $services = Service::where('is_active', true)->orderBy('category')->get();
-        $initialDate = old('booking_date', date('Y-m-d'));
+        $defaultDate = now()->isSunday() ? now()->addDay()->toDateString() : date('Y-m-d');
+        $initialDate = old('booking_date', $defaultDate);
         $slots = Booking::getSlotAvailability($initialDate);
         return view('booking.create', compact('services', 'initialDate', 'slots'));
     }
@@ -36,10 +37,13 @@ class BookingController extends Controller
         ]);
 
         $slots = Booking::getSlotAvailability($request->date);
+        $carbonDate = \Carbon\Carbon::parse($request->date);
 
         return response()->json([
-            'date'  => $request->date,
-            'slots' => $slots,
+            'date'        => $request->date,
+            'is_closed'   => $carbonDate->isSunday(),
+            'is_saturday' => $carbonDate->isSaturday(),
+            'slots'       => $slots,
         ]);
     }
 
@@ -215,6 +219,20 @@ class BookingController extends Controller
             'booking_date.after_or_equal' => 'Tanggal booking tidak boleh di masa lalu.',
             'booking_time.required'  => 'Pilih jam kedatangan yang tersedia.',
         ]);
+
+        // Validasi hari operasional (Minggu tutup untuk servis reguler, Sabtu hanya s/d 15:00)
+        $bookingCarbon = \Carbon\Carbon::parse($request->booking_date);
+        if ($bookingCarbon->isSunday()) {
+            return back()->withInput()->withErrors([
+                'booking_date' => 'Mohon maaf, bengkel tutup di hari Minggu untuk servis reguler. Untuk kondisi darurat, silakan gunakan layanan Panggilan Mekanik Darurat 24 Jam.'
+            ]);
+        }
+
+        if (!in_array($request->booking_time, Booking::getAvailableHoursForDate($request->booking_date), true)) {
+            return back()->withInput()->withErrors([
+                'booking_time' => 'Jam kedatangan yang dipilih berada di luar jam operasional hari tersebut (Sabtu buka pukul 08.00 – 15.00 WIB).'
+            ]);
+        }
 
         // Validasi kuota maksimal 3 kendaraan per slot tanggal dan jam yang sama
         if (!Booking::isSlotAvailable($request->booking_date, $request->booking_time)) {

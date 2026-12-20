@@ -213,24 +213,42 @@
                             </span>
                         </div>
 
-                        {{-- Info kuota bengkel --}}
+                        {{-- Info kuota & jam operasional bengkel --}}
                         <div style="font-size:11px;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 10px;border-radius:6px;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
                             <i class="fas fa-info-circle"></i>
-                            <span>Kuota: Maksimal <strong>3 kendaraan</strong> per slot waktu kedatangan.</span>
+                            <span>Senin–Jumat: <strong>08.00–17.00</strong> &bull; Sabtu: <strong>08.00–15.00</strong> &bull; Maks <strong>3 kendaraan</strong>/slot.</span>
                         </div>
 
-                        <div id="timeSlotsGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(85px, 1fr));gap:8px;">
-                            @php
-                                $hours = \App\Models\Booking::AVAILABLE_HOURS;
-                                $selectedTime = old('booking_time', '09:00');
-                            @endphp
+                        @php
+                            $initialCarbon = \Carbon\Carbon::parse($initialDate);
+                            $isInitialSunday = $initialCarbon->isSunday();
+                            $hours = \App\Models\Booking::AVAILABLE_HOURS;
+                            $allowedInitialHours = \App\Models\Booking::getAvailableHoursForDate($initialDate);
+                            $selectedTime = old('booking_time', '09:00');
+                        @endphp
+
+                        {{-- Peringatan jika memilih Hari Minggu (Tutup Reguler) --}}
+                        <div id="sundayClosedNotice" style="display:{{ $isInitialSunday ? 'block' : 'none' }};background:#fef2f2;border:1.5px solid #fecaca;border-radius:8px;padding:14px;color:#991b1b;">
+                            <div style="font-weight:800;font-size:13px;margin-bottom:4px;">
+                                <i class="fas fa-store-slash"></i> Bengkel Tutup di Hari Minggu (Servis Reguler)
+                            </div>
+                            <div style="font-size:12px;line-height:1.45;margin-bottom:10px;">
+                                Hari Minggu / Tanggal Merah hanya melayani <strong>Panggilan Mekanik Darurat 24 Jam</strong>. Silakan pilih hari Senin–Sabtu untuk servis reguler.
+                            </div>
+                            <a href="{{ route('booking.emergency') }}" style="display:inline-flex;align-items:center;gap:6px;background:#dc2626;color:#ffffff;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:700;text-decoration:none;">
+                                <i class="fas fa-ambulance"></i> Panggil Mekanik Darurat
+                            </a>
+                        </div>
+
+                        <div id="timeSlotsGrid" style="display:{{ $isInitialSunday ? 'none' : 'grid' }};grid-template-columns:repeat(auto-fill, minmax(85px, 1fr));gap:8px;">
                             @foreach($hours as $h)
                                 @php
+                                    $isAllowed = in_array($h, $allowedInitialHours, true);
                                     $slotInfo = $slots[$h] ?? ['booked' => 0, 'remaining' => 3, 'is_full' => false];
-                                    $isFull = $slotInfo['is_full'];
-                                    $isSelected = (!$isFull && $selectedTime === $h);
+                                    $isFull = !$isAllowed || $slotInfo['is_full'];
+                                    $isSelected = ($isAllowed && !$isFull && $selectedTime === $h);
                                 @endphp
-                                <label class="time-label" data-time="{{ $h }}" style="display:block;cursor:{{ $isFull ? 'not-allowed' : 'pointer' }};margin:0;">
+                                <label class="time-label" data-time="{{ $h }}" style="display:{{ $isAllowed ? 'block' : 'none' }};cursor:{{ $isFull ? 'not-allowed' : 'pointer' }};margin:0;">
                                     <input type="radio" name="booking_time" value="{{ $h }}"
                                            {{ $isSelected ? 'checked' : '' }}
                                            {{ $isFull ? 'disabled' : '' }}
@@ -525,23 +543,49 @@
                 .then(res => res.json())
                 .then(data => {
                     if (loader) loader.style.display = 'none';
+                    const sundayNotice = document.getElementById('sundayClosedNotice');
+                    const slotsGrid = document.getElementById('timeSlotsGrid');
+
+                    if (data.is_closed) {
+                        if (sundayNotice) sundayNotice.style.display = 'block';
+                        if (slotsGrid) slotsGrid.style.display = 'none';
+                        document.querySelectorAll('.time-radio').forEach(r => {
+                            r.checked = false;
+                            r.disabled = true;
+                        });
+                        updateTimePillsStyle();
+                        return;
+                    }
+
+                    if (sundayNotice) sundayNotice.style.display = 'none';
+                    if (slotsGrid) slotsGrid.style.display = 'grid';
                     if (!data.slots) return;
 
-                    let currentlyCheckedFull = false;
+                    let needsReselect = false;
 
                     document.querySelectorAll('.time-label').forEach(label => {
                         const time = label.dataset.time;
                         const slot = data.slots[time];
-                        if (!slot) return;
-
                         const radio = label.querySelector('.time-radio');
                         const badge = label.querySelector('.slot-badge');
 
+                        if (!slot) {
+                            // Jam di luar operasional (mis. 16:00 & 17:00 di hari Sabtu)
+                            label.style.display = 'none';
+                            radio.disabled = true;
+                            if (radio.checked) {
+                                radio.checked = false;
+                                needsReselect = true;
+                            }
+                            return;
+                        }
+
+                        label.style.display = 'block';
                         if (slot.is_full) {
                             radio.disabled = true;
                             if (radio.checked) {
                                 radio.checked = false;
-                                currentlyCheckedFull = true;
+                                needsReselect = true;
                             }
                             if (badge) badge.textContent = 'PENUH';
                         } else {
@@ -550,8 +594,9 @@
                         }
                     });
 
-                    // Jika jam yang dipilih sebelumnya ternyata penuh pada tanggal baru, pilih slot pertama yang tersedia
-                    if (currentlyCheckedFull) {
+                    // Jika belum ada yang terpilih atau pilihan sebelumnya tidak tersedia, pilih slot pertama yang tersedia
+                    const anyChecked = document.querySelector('.time-radio:checked:not(:disabled)');
+                    if (needsReselect || !anyChecked) {
                         const firstAvailable = document.querySelector('.time-radio:not(:disabled)');
                         if (firstAvailable) {
                             firstAvailable.checked = true;
