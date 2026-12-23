@@ -8,6 +8,7 @@ use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AdminPushController;
 use App\Http\Controllers\AdminServiceController;
 use App\Http\Controllers\AdminVoucherController;
+use App\Http\Controllers\AiEstimatorController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,7 @@ Route::get('/promo', fn() => redirect(url('/#promo')))->name('promo.public');
 Route::get('/blog', fn() => redirect(url('/#kontak')))->name('blog');
 Route::get('/kontak', fn() => redirect(url('/#kontak')))->name('kontak');
 Route::view('/offline', 'pages.offline')->name('offline');
+Route::post('/ai-estimator/chat', [AiEstimatorController::class, 'chat'])->name('ai-estimator.chat');
 
 // ─── AUTH ROUTES ──────────────────────────────────────────────
 Route::middleware('guest')->group(function () {

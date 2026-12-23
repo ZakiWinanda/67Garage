@@ -36,4 +36,9 @@ return [
         'admin_phone' => env('FONNTE_ADMIN_PHONE'),
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    ],
+
 ];

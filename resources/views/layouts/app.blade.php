@@ -53,6 +53,10 @@
     <!-- PWA MOBILE BOTTOM APP BAR -->
     @include('components.mobile-bottom-nav')
 
+    @if(!request()->is('admin*'))
+        @include('components.ai-estimator-widget')
+    @endif
+
     <!-- Lenis Smooth Scroll JS -->
     <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
 
