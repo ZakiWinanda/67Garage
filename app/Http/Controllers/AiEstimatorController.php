@@ -65,8 +65,8 @@ class AiEstimatorController extends Controller
             ],
         ];
 
-        $primaryModel = config('services.gemini.model', 'gemini-2.5-flash');
-        $modelsToTry = array_values(array_unique([$primaryModel, 'gemini-2.0-flash']));
+        $primaryModel = config('services.gemini.model', 'gemini-3.5-flash-lite');
+        $modelsToTry = array_values(array_unique([$primaryModel, 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']));
 
         foreach ($modelsToTry as $model) {
             try {
