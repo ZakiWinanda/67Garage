@@ -49,6 +49,34 @@ class AdminBookingController extends Controller
         return view('admin.bookings.index', compact('bookings', 'status', 'search', 'counts', 'products'));
     }
 
+    /**
+     * Endpoint AJAX untuk mengecek apakah ada booking baru atau perubahan data
+     */
+    public function poll(Request $request)
+    {
+        $status = $request->get('status');
+        $search = $request->get('search');
+
+        $query = Booking::query()
+            ->when($status, fn($q) => $q->where('status', $status))
+            ->when($search, function ($q) use ($search) {
+                $q->where('booking_code', 'like', "%{$search}%")
+                    ->orWhere('license_plate', 'like', "%{$search}%")
+                    ->orWhere('vehicle_model', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+
+        $latestId = (int) ($query->max('id') ?? 0);
+        $totalCount = (int) $query->count();
+        $latestUpdated = (string) ($query->max('updated_at') ?? '');
+
+        return response()->json([
+            'latest_id'  => $latestId,
+            'total'      => $totalCount,
+            'signature'  => "{$latestId}|{$totalCount}|{$latestUpdated}",
+        ]);
+    }
+
 
     /**
      * Update status and notes of booking

@@ -55,6 +55,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 Route::middleware('auth')->group(function () {
     // User Profile & Riwayat
     Route::get('/profil',                   [ProfileController::class, 'show'])->name('profile');
+    Route::get('/profil/bookings-status',   [ProfileController::class, 'bookingsStatus'])->name('profile.bookings-status');
     Route::put('/profil',                   [ProfileController::class, 'updateProfile'])->name('profile.update');
     Route::put('/profil/password',          [ProfileController::class, 'updatePassword'])->name('profile.password');
 
@@ -84,6 +85,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     // Admin Bookings Management
     Route::get('/bookings',                  [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/poll',             [AdminBookingController::class, 'poll'])->name('bookings.poll');
     Route::put('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
     Route::delete('/bookings/{booking}',     [AdminBookingController::class, 'destroy'])->name('bookings.destroy');
     Route::post('/bookings/{booking}/resend-ticket', [AdminBookingController::class, 'resendTicket'])->name('bookings.resend-ticket');

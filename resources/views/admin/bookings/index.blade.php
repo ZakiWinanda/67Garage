@@ -362,7 +362,7 @@
 </div>
 
 {{-- Status Filter Badges Track --}}
-<div class="admin-filter-track">
+<div class="admin-filter-track" id="adminFilterChips">
     <a href="{{ route('admin.bookings.index') }}"
        class="filter-chip {{ empty($status) ? 'active' : '' }}">
         Semua ({{ $counts['all'] }})
@@ -390,7 +390,7 @@
 </div>
 
 {{-- Bookings Table Card --}}
-<div class="admin-card">
+<div class="admin-card" id="adminBookingsCard">
     <div class="admin-card-header">
         <div>
             <div class="admin-card-title">Tabel Reservasi Servis</div>
@@ -945,10 +945,11 @@
 @section('scripts')
 {{-- Leaflet.js JS untuk OpenStreetMap --}}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script id="bookingsDataJson" type="application/json">@json($bookings->items())</script>
 
 <script>
 // Data Bookings dari Controller
-const bookingsData = @json($bookings->items());
+let bookingsData = JSON.parse(document.getElementById('bookingsDataJson').textContent || '[]');
 let modalMap = null;
 let modalMarker = null;
 let currentBookingIndex = null;
@@ -1493,5 +1494,76 @@ function submitBookingStatus(newStatus) {
     document.getElementById('modalHiddenStatus').value = newStatus;
     document.getElementById('modalStatusForm').submit();
 }
+
+// ========================================================
+// LIVE AJAX POLLING (OTOMATIS MUAT BOOKING BARU TANPA REFRESH)
+// ========================================================
+(function () {
+    let lastSignature = null;
+    let lastLatestId = null;
+
+    function showAdminLiveToast(msg) {
+        const toast = document.createElement('div');
+        toast.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;background:#0f172a;color:#fff;border:2px solid #f59e0b;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.25);';
+        toast.innerHTML = '<i class="fas fa-bell" style="color:#f59e0b;margin-right:6px;"></i> ' + msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 4500);
+    }
+
+    function isAnyModalOpen() {
+        const m1 = document.getElementById('bookingModalOverlay');
+        const m2 = document.getElementById('receiptModalOverlay');
+        return (m1 && m1.classList.contains('active')) || (m2 && m2.classList.contains('active'));
+    }
+
+    async function pollAdminBookings() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const pollUrl = `{{ route('admin.bookings.poll') }}?${params.toString()}`;
+            const res = await fetch(pollUrl, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const data = await res.json();
+
+            if (lastSignature === null) {
+                lastSignature = data.signature;
+                lastLatestId = data.latest_id;
+                return;
+            }
+
+            if (data.signature !== lastSignature && !isAnyModalOpen()) {
+                const pageRes = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!pageRes.ok) return;
+                const html = await pageRes.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+
+                const newChips = doc.getElementById('adminFilterChips');
+                const curChips = document.getElementById('adminFilterChips');
+                if (newChips && curChips) curChips.innerHTML = newChips.innerHTML;
+
+                const newCard = doc.getElementById('adminBookingsCard');
+                const curCard = document.getElementById('adminBookingsCard');
+                if (newCard && curCard) curCard.innerHTML = newCard.innerHTML;
+
+                const newJsonEl = doc.getElementById('bookingsDataJson');
+                if (newJsonEl) {
+                    bookingsData = JSON.parse(newJsonEl.textContent || '[]');
+                }
+
+                if (lastLatestId !== null && data.latest_id > lastLatestId) {
+                    showAdminLiveToast('Booking baru masuk! Tabel diperbarui otomatis.');
+                } else {
+                    showAdminLiveToast('Data booking diperbarui otomatis.');
+                }
+
+                lastSignature = data.signature;
+                lastLatestId = data.latest_id;
+            }
+        } catch (e) {
+            // Abaikan error jaringan sementara
+        }
+    }
+
+    setInterval(pollAdminBookings, 5000);
+})();
 </script>
 @endsection

@@ -32,6 +32,44 @@ class ProfileController extends Controller
     }
 
     /**
+     * Endpoint AJAX untuk memantau perubahan status booking secara live tanpa refresh
+     */
+    public function bookingsStatus(Request $request)
+    {
+        $user = Auth::user();
+
+        $bookings = $user
+            ->bookings()
+            ->withCount('items')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(function ($b) {
+                $st = $b->status_label;
+                return [
+                    'id'                    => $b->id,
+                    'booking_code'          => $b->booking_code,
+                    'status'                => $b->status,
+                    'status_label'          => $st,
+                    'receipt_number'        => $b->receipt_number,
+                    'formatted_total_price' => $b->formatted_total_price,
+                    'items_count'           => $b->items_count,
+                ];
+            });
+
+        $stats = [
+            'total'       => $user->bookings()->count(),
+            'completed'   => $user->bookings()->where('status', 'completed')->count(),
+            'in_progress' => $user->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->count(),
+        ];
+
+        return response()->json([
+            'bookings' => $bookings,
+            'stats'    => $stats,
+        ]);
+    }
+
+    /**
      * Perbarui data diri (Nama, No HP/WA, Alamat)
      */
     public function updateProfile(Request $request)

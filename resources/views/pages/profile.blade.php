@@ -205,15 +205,15 @@
             {{-- Stat Cards --}}
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <div class="profile-stat-badge">
-                    <div class="profile-stat-num">{{ $stats['total'] }}</div>
+                    <div class="profile-stat-num" id="statTotalCount">{{ $stats['total'] }}</div>
                     <div class="profile-stat-lbl">Total Servis</div>
                 </div>
                 <div class="profile-stat-badge">
-                    <div class="profile-stat-num" style="color:#16a34a;">{{ $stats['completed'] }}</div>
+                    <div class="profile-stat-num" id="statCompletedCount" style="color:#16a34a;">{{ $stats['completed'] }}</div>
                     <div class="profile-stat-lbl">Selesai</div>
                 </div>
                 <div class="profile-stat-badge">
-                    <div class="profile-stat-num" style="color:#2563eb;">{{ $stats['in_progress'] }}</div>
+                    <div class="profile-stat-num" id="statInProgressCount" style="color:#2563eb;">{{ $stats['in_progress'] }}</div>
                     <div class="profile-stat-lbl">Aktif</div>
                 </div>
             </div>
@@ -404,16 +404,16 @@
                             </a>
                         </div>
                     @else
-                        <div>
+                        <div id="profileHistoryList">
                             @foreach($bookings as $b)
                                 @php $st = $b->status_label; @endphp
-                                <div class="booking-history-item">
+                                <div class="booking-history-item" data-booking-id="{{ $b->id }}" data-status="{{ $b->status }}">
                                     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
                                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                                             <span style="font-family:var(--font-sans);font-weight:900;font-size:16px;color:{{ $b->booking_type === 'emergency' ? 'var(--accent-red)' : 'var(--ink)' }};">
                                                 #{{ $b->booking_code }}
                                             </span>
-                                            <span class="status-tag status-{{ $b->status }}">
+                                            <span id="bookingStatusTag{{ $b->id }}" class="status-tag status-{{ $b->status }}">
                                                 <i class="fas {{ $st['icon'] }}"></i> {{ $st['label'] }}
                                             </span>
                                             @if($b->booking_type === 'emergency')
@@ -448,7 +448,7 @@
                                                 @endif
                                             </div>
                                             <div style="font-size:12px;color:var(--accent);font-weight:800;margin-top:2px;">
-                                                Total Biaya: {{ $b->formatted_total_price }}
+                                                Total Biaya: <span id="bookingTotalPrice{{ $b->id }}">{{ $b->formatted_total_price }}</span>
                                                 @if($b->voucher_code)
                                                     <span style="color:#16a34a;font-weight:600;font-size:11px;">(Hemat {{ $b->formatted_discount_amount }})</span>
                                                 @endif
@@ -479,4 +479,71 @@
 
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const historyList = document.getElementById('profileHistoryList');
+    if (!historyList) return;
+
+    function showStatusToast(text) {
+        const toast = document.createElement('div');
+        toast.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;background:#0f172a;color:#fff;border:2px solid #FF5A00;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:4px 4px 0 #FF5A00;';
+        toast.innerHTML = '<i class="fas fa-sync-alt" style="color:#FF5A00;margin-right:6px;"></i> ' + text;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+    }
+
+    async function pollBookingStatuses() {
+        try {
+            const res = await fetch("{{ route('profile.bookings-status') }}", {
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+
+            if (data.stats) {
+                const t = document.getElementById('statTotalCount');
+                const c = document.getElementById('statCompletedCount');
+                const p = document.getElementById('statInProgressCount');
+                if (t) t.textContent = data.stats.total;
+                if (c) c.textContent = data.stats.completed;
+                if (p) p.textContent = data.stats.in_progress;
+            }
+
+            if (Array.isArray(data.bookings)) {
+                data.bookings.forEach(b => {
+                    const card = historyList.querySelector(`.booking-history-item[data-booking-id="${b.id}"]`);
+                    if (!card) return;
+
+                    const oldStatus = card.dataset.status;
+                    const tag = document.getElementById('bookingStatusTag' + b.id);
+                    if (tag && b.status_label) {
+                        tag.className = 'status-tag status-' + b.status;
+                        tag.innerHTML = `<i class="fas ${b.status_label.icon}"></i> ${b.status_label.label}`;
+                    }
+
+                    const priceEl = document.getElementById('bookingTotalPrice' + b.id);
+                    if (priceEl && b.formatted_total_price) {
+                        priceEl.textContent = b.formatted_total_price;
+                    }
+
+                    if (oldStatus && oldStatus !== b.status) {
+                        card.dataset.status = b.status;
+                        card.style.transition = 'background-color 0.4s ease';
+                        card.style.backgroundColor = '#fffbeb';
+                        setTimeout(() => { card.style.backgroundColor = ''; }, 2500);
+                        showStatusToast(`Status #${b.booking_code} diperbarui: ${b.status_label.label}`);
+                    }
+                });
+            }
+        } catch (e) {
+            // Abaikan error jaringan sementara
+        }
+    }
+
+    setInterval(pollBookingStatuses, 5000);
+});
+</script>
 @endsection
