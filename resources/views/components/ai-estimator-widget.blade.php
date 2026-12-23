@@ -216,7 +216,7 @@
 
     <div id="aiEstMessages" class="ai-est-messages">
         <div class="ai-msg ai-msg-bot">
-            Halo! Saya <strong>AI Estimator 67 Garage</strong>. Silakan tanya keluhan mobil/motor Anda (misalnya ganti oli, tune up, rem bunyi, atau AC kurang dingin) untuk cek <strong>estimasi biaya &amp; durasi pengerjaan</strong>.
+            Halo! Saya <strong>Asisten AI 67 Garage</strong>. Silakan tanya seputar layanan bengkel, lokasi, jam buka, keluhan kendaraan, atau estimasi biaya &amp; durasi servis.
         </div>
     </div>
 
@@ -232,7 +232,7 @@
     </div>
 
     <form id="aiEstForm" class="ai-est-form">
-        <input type="text" id="aiEstInput" class="ai-est-input" placeholder="Tanya estimasi biaya servis..." maxlength="1000" autocomplete="off" required>
+        <input type="text" id="aiEstInput" class="ai-est-input" placeholder="Tanya seputar bengkel atau estimasi biaya..." maxlength="1000" autocomplete="off" required>
         <button type="submit" id="aiEstSendBtn" class="ai-est-send">
             <i class="fas fa-paper-plane"></i>
         </button>
@@ -289,7 +289,7 @@ document.addEventListener('DOMContentLoaded', function () {
         input.value = '';
 
         appendMessage('user', trimmed);
-        const loadingEl = appendMessage('bot', 'Menghitung estimasi biaya...');
+        const loadingEl = appendMessage('bot', 'Sedang mengetik...');
 
         try {
             const res = await fetch("{{ route('ai-estimator.chat') }}", {
@@ -336,7 +336,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     resetBtn.addEventListener('click', function () {
         chatHistory = [];
-        messagesEl.innerHTML = '<div class="ai-msg ai-msg-bot">Halo! Saya <strong>AI Estimator 67 Garage</strong>. Silakan tanya keluhan mobil/motor Anda untuk cek <strong>estimasi biaya &amp; durasi pengerjaan</strong>.</div>';
+        messagesEl.innerHTML = '<div class="ai-msg ai-msg-bot">Halo! Saya <strong>Asisten AI 67 Garage</strong>. Silakan tanya seputar layanan bengkel, lokasi, jam buka, keluhan kendaraan, atau estimasi biaya &amp; durasi servis.</div>';
     });
 
     form.addEventListener('submit', function (e) {
