@@ -47,7 +47,7 @@ class AdminVoucherController extends Controller
     /**
      * Simpan voucher promo baru
      */
-    public function store(Request $request)
+    public function createVoucher(Request $request)
     {
         $validated = $request->validate([
             'code'           => 'required|string|max:50|unique:vouchers,code',
@@ -82,7 +82,7 @@ class AdminVoucherController extends Controller
     /**
      * Hapus voucher promo
      */
-    public function destroy(Voucher $voucher)
+    public function deleteVoucher(Voucher $voucher)
     {
         $code = $voucher->code;
         $voucher->delete();
@@ -94,7 +94,7 @@ class AdminVoucherController extends Controller
     /**
      * Toggle status aktif/nonaktif voucher
      */
-    public function toggle(Voucher $voucher)
+    public function toggleStatus(Voucher $voucher)
     {
         $voucher->is_active = !$voucher->is_active;
         $voucher->save();

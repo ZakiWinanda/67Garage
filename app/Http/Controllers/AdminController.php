@@ -40,7 +40,7 @@ class AdminController extends Controller
 
     // ─── USER MANAGEMENT ─────────────────────────────────────────
 
-    public function users(Request $request)
+    public function manageUser(Request $request)
     {
         $search = $request->get('search');
         $users  = User::where('role', 'user')
@@ -144,7 +144,7 @@ class AdminController extends Controller
 
     // ─── PROMO MANAGEMENT ────────────────────────────────────────
 
-    public function editPromo()
+    public function getActivePromo()
     {
         $promo = Promo::firstOrCreate(
             ['id' => 1],
@@ -236,7 +236,7 @@ class AdminController extends Controller
         return view('admin.gallery', compact('galleries'));
     }
 
-    public function storeGallery(Request $request)
+    public function uploadPhoto(Request $request)
     {
         $request->validate([
             'image'       => 'required|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
@@ -269,7 +269,7 @@ class AdminController extends Controller
         return back()->with('success', 'Foto baru berhasil ditambahkan ke Galeri Showoff!');
     }
 
-    public function destroyGallery(Gallery $gallery)
+    public function deletePhoto(Gallery $gallery)
     {
         if ($gallery->image_path && file_exists(public_path($gallery->image_path))) {
             @unlink(public_path($gallery->image_path));
@@ -293,7 +293,7 @@ class AdminController extends Controller
         return view('admin.banners.index', compact('banners'));
     }
 
-    public function storeBanner(Request $request)
+    public function uploadBanner(Request $request)
     {
         $request->validate([
             'image' => 'required|image|mimes:jpeg,png,jpg,webp,avif|max:8192',
@@ -330,7 +330,7 @@ class AdminController extends Controller
         return back()->with('success', 'Foto banner baru berhasil ditambahkan ke carousel beranda!');
     }
 
-    public function destroyBanner(Banner $banner)
+    public function deleteBanner(Banner $banner)
     {
         if ($banner->image_path && file_exists(public_path($banner->image_path)) && !str_contains($banner->image_path, 'facility_main.jpg')) {
             @unlink(public_path($banner->image_path));
@@ -345,7 +345,7 @@ class AdminController extends Controller
         return back()->with('success', 'Foto banner berhasil dihapus dari carousel.');
     }
 
-    public function toggleBanner(Banner $banner)
+    public function toggleVisibility(Banner $banner)
     {
         $banner->update(['is_active' => !$banner->is_active]);
         return back()->with('success', 'Status visibilitas banner berhasil diperbarui.');
@@ -389,7 +389,7 @@ class AdminController extends Controller
         ];
     }
 
-    public function capabilities()
+    public function getCapabilityPhotos()
     {
         $defs = $this->getCapabilityDefinitions();
         $capabilities = [];
@@ -407,7 +407,7 @@ class AdminController extends Controller
         return view('admin.capabilities.index', compact('capabilities'));
     }
 
-    public function updateCapability(Request $request, $sheet)
+    public function updateCapabilityPhoto(Request $request, $sheet)
     {
         $defs = $this->getCapabilityDefinitions();
 

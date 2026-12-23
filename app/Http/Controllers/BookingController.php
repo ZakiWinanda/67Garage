@@ -30,7 +30,7 @@ class BookingController extends Controller
     /**
      * Check slot availability for given date (max 3 per slot)
      */
-    public function checkSlots(Request $request)
+    public function checkSlotQuota(Request $request)
     {
         $request->validate([
             'date' => 'required|date',
@@ -50,7 +50,7 @@ class BookingController extends Controller
     /**
      * Check voucher code validity and return discount
      */
-    public function checkVoucher(Request $request)
+    public function validateVoucher(Request $request)
     {
         $code = strtoupper(trim($request->code ?? ''));
         $serviceId = $request->service_id;
@@ -101,7 +101,7 @@ class BookingController extends Controller
     /**
      * Process emergency mechanic call submission
      */
-    public function storeEmergency(Request $request)
+    public function createEmergencyCall(Request $request)
     {
         $request->validate([
             'vehicle_brand'     => 'required|string|max:50',
@@ -199,7 +199,7 @@ class BookingController extends Controller
     /**
      * Process booking submission
      */
-    public function store(Request $request)
+    public function createBooking(Request $request)
     {
         $request->validate([
             'service_id'    => 'required|exists:services,id',
@@ -354,7 +354,7 @@ class BookingController extends Controller
     /**
      * Show booking ticket detail
      */
-    public function show(Booking $booking)
+    public function getTicketDetail(Booking $booking)
     {
         // Pastikan hanya pemilik booking atau admin yang bisa melihat
         if ($booking->user_id !== auth()->id() && !auth()->user()->isAdmin()) {

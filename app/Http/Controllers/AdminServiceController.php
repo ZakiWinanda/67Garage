@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 class AdminServiceController extends Controller
 {
-    public function index(Request $request)
+    public function getAllServices(Request $request)
     {
         $search   = $request->get('search');
         $category = $request->get('category');

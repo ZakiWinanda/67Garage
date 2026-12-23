@@ -78,7 +78,7 @@ class AdminProductController extends Controller
         ));
     }
 
-    public function store(Request $request)
+    public function addProduct(Request $request)
     {
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
@@ -98,7 +98,7 @@ class AdminProductController extends Controller
             ->with('success', 'Produk inventaris "' . $validated['name'] . '" berhasil ditambahkan.');
     }
 
-    public function update(Request $request, Product $product)
+    public function updateProduct(Request $request, Product $product)
     {
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
@@ -125,7 +125,7 @@ class AdminProductController extends Controller
             ->with('success', "Produk \"{$product->name}\" berhasil {$statusText}.");
     }
 
-    public function destroy(Product $product)
+    public function deleteProduct(Product $product)
     {
         $name = $product->name;
         $product->delete();

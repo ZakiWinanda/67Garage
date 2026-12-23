@@ -16,14 +16,15 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        $bookings = $user->bookings()
+        $bookings = $user
+            ->bookings()
             ->with(['service', 'voucher', 'items.product'])
             ->latest()
             ->paginate(10);
 
         $stats = [
-            'total'       => $user->bookings()->count(),
-            'completed'   => $user->bookings()->where('status', 'completed')->count(),
+            'total' => $user->bookings()->count(),
+            'completed' => $user->bookings()->where('status', 'completed')->count(),
             'in_progress' => $user->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->count(),
         ];
 
@@ -33,19 +34,19 @@ class ProfileController extends Controller
     /**
      * Perbarui data diri (Nama, No HP/WA, Alamat)
      */
-    public function update(Request $request)
+    public function updateProfile(Request $request)
     {
         $user = Auth::user();
 
         $validated = $request->validate([
-            'name'    => 'required|string|max:100',
-            'phone'   => 'nullable|string|max:20',
+            'name' => 'required|string|max:100',
+            'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:500',
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
-            'name.max'      => 'Nama maksimal 100 karakter.',
-            'phone.max'     => 'Nomor telepon maksimal 20 karakter.',
-            'address.max'   => 'Alamat maksimal 500 karakter.',
+            'name.max' => 'Nama maksimal 100 karakter.',
+            'phone.max' => 'Nomor telepon maksimal 20 karakter.',
+            'address.max' => 'Alamat maksimal 500 karakter.',
         ]);
 
         $user->update($validated);
@@ -62,13 +63,13 @@ class ProfileController extends Controller
 
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password'         => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
-            'current_password.required'         => 'Kata sandi saat ini wajib diisi.',
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
             'current_password.current_password' => 'Kata sandi saat ini tidak cocok dengan data kami.',
-            'password.required'                 => 'Kata sandi baru wajib diisi.',
-            'password.min'                      => 'Kata sandi baru minimal 8 karakter.',
-            'password.confirmed'                => 'Konfirmasi kata sandi baru tidak cocok.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
         ]);
 
         $user->update([
