@@ -910,9 +910,6 @@
             }
         }
     </script>
-@endsection
-
-@section('scripts')
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
@@ -1061,7 +1058,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Muat rute awal langsung saat halaman dibuka (otomatis coba GPS, fallback ke titik default)
+    // Tampilkan rute default seketika saat halaman dibuka, lalu perbarui otomatis jika GPS tersedia
+    drawInAppRoute(DEFAULT_ORIGIN_LAT, DEFAULT_ORIGIN_LNG, 'Area Jl. A. Yani / Taman Pelangi');
     requestUserLocation(false);
 });
 </script>
