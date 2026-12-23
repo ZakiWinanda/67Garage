@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Mail\BookingTicketMail;
 use App\Mail\BookingReminderMail;
 use App\Mail\BookingReceiptMail;
+use App\Services\FonnteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -67,6 +68,8 @@ class AdminBookingController extends Controller
         if ($request->status === 'completed' && !$booking->receipt_number) {
             $booking->ensureReceiptNumber();
         }
+
+        FonnteService::sendStatusUpdated($booking);
 
         return back()->with('success', 'Status booking berhasil diperbarui menjadi: ' . $booking->status_label['label']);
     }
@@ -185,6 +188,7 @@ class AdminBookingController extends Controller
         try {
             Mail::to($email)->send(new BookingReceiptMail($booking));
             $booking->update(['receipt_printed_at' => now()]);
+            FonnteService::sendReceipt($booking);
             return back()->with('success', "🧾 Struk servis #{$receiptNo} berhasil dikirim ke email {$email}!");
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal mengirim struk ke email: ' . $e->getMessage());
@@ -223,6 +227,7 @@ class AdminBookingController extends Controller
         try {
             Mail::to($email)->send(new BookingReminderMail($booking));
             $booking->update(['reminder_sent_at' => now()]);
+            FonnteService::sendReminder($booking);
             return back()->with('success', "🔔 Email pengingat (reminder H-1) berhasil dikirim ke {$email}!");
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal mengirim email reminder: ' . $e->getMessage());

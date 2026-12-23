@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Voucher;
 use App\Mail\BookingTicketMail;
+use App\Services\FonnteService;
 use App\Services\WebPushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -186,6 +187,9 @@ class BookingController extends Controller
             'emergency-' . $booking->id
         );
 
+        // Kirim notifikasi WhatsApp via Fonnte
+        FonnteService::sendEmergencyCreated($booking);
+
         // Kirim tiket booking via email ke pelanggan
         try {
             $user = auth()->user();
@@ -361,6 +365,9 @@ class BookingController extends Controller
             '/admin/bookings?status=pending',
             'booking-' . $booking->id
         );
+
+        // Kirim notifikasi WhatsApp via Fonnte
+        FonnteService::sendBookingCreated($booking);
 
         // Kirim tiket booking via email ke pelanggan
         try {
