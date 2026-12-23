@@ -146,23 +146,33 @@
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--gray-100);">
                     <div style="width:32px;height:32px;background:#fef3c7;color:#b45309;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;">3</div>
                     <div>
-                        <h2 style="font-family:var(--font-heading);font-size:18px;font-weight:800;margin:0;color:var(--gray-900);">Pilih Jenis Servis</h2>
-                        <span style="font-size:12px;color:var(--gray-500);">Pilih paket servis yang Anda butuhkan untuk kendaraan Anda</span>
+                        <h2 style="font-family:var(--font-heading);font-size:18px;font-weight:800;margin:0;color:var(--gray-900);">Pilih Jenis Servis (Bisa Lebih dari 1)</h2>
+                        <span style="font-size:12px;color:var(--gray-500);">Centang 1 atau beberapa paket servis sekaligus — estimasi durasi dan ketersediaan jam berikutnya akan menyesuaikan otomatis.</span>
                     </div>
                 </div>
 
-                @error('service_id')
+                @if($errors->has('service_ids') || $errors->has('service_id'))
                     <div style="background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:14px;">
-                        {{ $message }}
+                        {{ $errors->first('service_ids') ?: $errors->first('service_id') }}
                     </div>
-                @enderror
+                @endif
+
+                @php
+                    $oldServiceIds = collect(old('service_ids', old('service_id') ? [old('service_id')] : []))->map(fn($id) => (int) $id)->all();
+                @endphp
 
                 <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(270px, 1fr));gap:14px;">
                     @foreach($services as $svc)
-                        <label style="border:2px solid {{ old('service_id') == $svc->id ? '#f59e0b' : 'var(--gray-200)' }};border-radius:10px;padding:16px;cursor:pointer;display:block;transition:all 0.2s;" class="service-card-label" id="svcLabel{{ $svc->id }}">
+                        @php $isCheckedSvc = in_array((int) $svc->id, $oldServiceIds, true); @endphp
+                        <label style="border:2px solid {{ $isCheckedSvc ? '#f59e0b' : 'var(--gray-200)' }};background:{{ $isCheckedSvc ? '#fffbeb' : 'var(--white)' }};border-radius:10px;padding:16px;cursor:pointer;display:block;transition:all 0.2s;" class="service-card-label" id="svcLabel{{ $svc->id }}">
                             <div style="display:flex;align-items:flex-start;gap:12px;">
-                                <input type="radio" name="service_id" value="{{ $svc->id }}" data-price="{{ $svc->price }}" {{ old('service_id') == $svc->id ? 'checked' : '' }} required
-                                       style="margin-top:4px;accent-color:#d97706;" onchange="updateServiceSelection({{ $svc->id }}, {{ $svc->price }})">
+                                <input type="checkbox" name="service_ids[]" value="{{ $svc->id }}"
+                                       data-price="{{ $svc->price }}"
+                                       data-duration="{{ $svc->estimated_duration ?? 60 }}"
+                                       {{ $isCheckedSvc ? 'checked' : '' }}
+                                       class="service-checkbox"
+                                       style="margin-top:4px;accent-color:#d97706;width:16px;height:16px;"
+                                       onchange="updateServiceSelection()">
                                 <div style="flex:1;">
                                     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
                                         <div style="font-weight:700;font-size:14px;color:var(--gray-900);">{{ $svc->name }}</div>
@@ -180,6 +190,18 @@
                             </div>
                         </label>
                     @endforeach
+                </div>
+
+                {{-- Info Ringkasan Layanan & Estimasi Waktu --}}
+                <div id="serviceDurationBanner" style="margin-top:16px;padding:12px 16px;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:13px;">
+                    <div>
+                        <i class="fas fa-clock" style="color:#d97706;"></i>
+                        <strong>Total Estimasi Pengerjaan:</strong>
+                        <span id="summaryDurationText" style="font-weight:800;color:#92400e;">0 Menit (0 Slot Jam)</span>
+                    </div>
+                    <div id="summaryServiceCountText" style="font-size:12px;color:#78350f;font-weight:600;">
+                        Belum ada layanan dipilih
+                    </div>
                 </div>
             </div>
 
@@ -244,7 +266,9 @@
                             @foreach($hours as $h)
                                 @php
                                     $isAllowed = in_array($h, $allowedInitialHours, true);
-                                    $slotInfo = $slots[$h] ?? ['booked' => 0, 'remaining' => 3, 'is_full' => false];
+                                    $slotInfo = $slots[$h] ?? ['booked' => 0, 'remaining' => 3, 'is_full' => false, 'is_past' => false, 'exceeds_hours' => false];
+                                    $isPast = !empty($slotInfo['is_past']);
+                                    $exceedsHours = !empty($slotInfo['exceeds_hours']);
                                     $isFull = !$isAllowed || $slotInfo['is_full'];
                                     $isSelected = ($isAllowed && !$isFull && $selectedTime === $h);
                                 @endphp
@@ -257,7 +281,11 @@
                                          style="text-align:center;padding:7px 4px;border:1.5px solid {{ $isFull ? '#e2e8f0' : ($isSelected ? '#0f172a' : 'var(--gray-300)') }};border-radius:8px;font-size:13px;font-weight:700;background:{{ $isFull ? '#f1f5f9' : ($isSelected ? '#0f172a' : 'var(--white)') }};color:{{ $isFull ? '#94a3b8' : ($isSelected ? '#ffffff' : 'var(--gray-800)') }};transition:all 0.15s;opacity:{{ $isFull ? '0.6' : '1' }};">
                                         <div class="time-val">{{ $h }}</div>
                                         <div class="slot-badge" style="font-size:10px;font-weight:600;margin-top:2px;color:{{ $isFull ? '#ef4444' : ($isSelected ? '#94a3b8' : ($slotInfo['remaining'] === 1 ? '#d97706' : '#16a34a')) }};">
-                                            @if($isFull)
+                                            @if($isPast)
+                                                LEWAT
+                                            @elseif($exceedsHours)
+                                                TUTUP
+                                            @elseif($isFull)
                                                 PENUH
                                             @elseif($slotInfo['remaining'] === 1)
                                                 Sisa 1
@@ -362,33 +390,67 @@
 @section('scripts')
 <script>
     let currentServicePrice = 0;
+    let currentServiceDuration = 60;
     let appliedDiscount = 0;
 
     function formatRupiah(number) {
         return 'Rp ' + Math.round(number).toLocaleString('id-ID');
     }
 
-    function updateServiceSelection(selectedId, price) {
-        document.querySelectorAll('.service-card-label').forEach(card => {
-            card.style.borderColor = 'var(--gray-200)';
-            card.style.background = 'var(--white)';
-        });
-        const current = document.getElementById('svcLabel' + selectedId);
-        if (current) {
-            current.style.borderColor = '#f59e0b';
-            current.style.background = '#fffbeb';
-        }
-        if (price !== undefined) {
-            currentServicePrice = parseFloat(price);
-            document.getElementById('summarySubtotal').innerText = formatRupiah(currentServicePrice);
-            // Recalculate voucher if already entered
-            const code = document.getElementById('voucher_code').value.trim();
-            if (code) {
-                applyVoucher(false);
+    function getSelectedServiceIds() {
+        return Array.from(document.querySelectorAll('.service-checkbox:checked')).map(cb => cb.value);
+    }
+
+    function updateServiceSelection() {
+        let totalPrice = 0;
+        let totalDuration = 0;
+        let selectedCount = 0;
+
+        document.querySelectorAll('.service-checkbox').forEach(cb => {
+            const card = document.getElementById('svcLabel' + cb.value);
+            if (cb.checked) {
+                selectedCount++;
+                totalPrice += parseFloat(cb.dataset.price || 0);
+                totalDuration += parseInt(cb.dataset.duration || 60, 10);
+                if (card) {
+                    card.style.borderColor = '#f59e0b';
+                    card.style.background = '#fffbeb';
+                }
             } else {
-                updateTotals(currentServicePrice, 0);
+                if (card) {
+                    card.style.borderColor = 'var(--gray-200)';
+                    card.style.background = 'var(--white)';
+                }
             }
+        });
+
+        currentServicePrice = totalPrice;
+        currentServiceDuration = selectedCount > 0 ? Math.max(1, totalDuration) : 60;
+        const slotsNeeded = selectedCount > 0 ? Math.max(1, Math.ceil(currentServiceDuration / 60)) : 0;
+
+        const durEl = document.getElementById('summaryDurationText');
+        const cntEl = document.getElementById('summaryServiceCountText');
+        if (durEl) {
+            durEl.textContent = selectedCount > 0
+                ? `${totalDuration} Menit (${slotsNeeded} Slot Jam)`
+                : '0 Menit (0 Slot Jam)';
         }
+        if (cntEl) {
+            cntEl.textContent = selectedCount > 0
+                ? `${selectedCount} layanan dipilih`
+                : 'Belum ada layanan dipilih';
+        }
+
+        document.getElementById('summarySubtotal').innerText = formatRupiah(currentServicePrice);
+        const code = document.getElementById('voucher_code').value.trim();
+        if (code && selectedCount > 0) {
+            applyVoucher(false);
+        } else {
+            updateTotals(currentServicePrice, 0);
+        }
+
+        // Perbarui ketersediaan slot jam sesuai total durasi layanan yang dipilih
+        refreshSlotAvailability();
     }
 
     function updateTotals(subtotal, discount) {
@@ -403,14 +465,14 @@
         const codeInput = document.getElementById('voucher_code');
         const code = codeInput.value.trim().toUpperCase();
         const msgEl = document.getElementById('voucherMessage');
-        const selectedRadio = document.querySelector('input[name="service_id"]:checked');
+        const selectedIds = getSelectedServiceIds();
 
-        if (!selectedRadio) {
+        if (selectedIds.length === 0) {
             if (showAlert) {
                 msgEl.style.display = 'block';
                 msgEl.style.background = '#fee2e2';
                 msgEl.style.color = '#dc2626';
-                msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Silakan pilih paket layanan servis terlebih dahulu.';
+                msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Silakan pilih minimal 1 paket layanan servis terlebih dahulu.';
             }
             return;
         }
@@ -439,7 +501,7 @@
             },
             body: JSON.stringify({
                 code: code,
-                service_id: selectedRadio.value,
+                service_ids: selectedIds,
                 booking_type: 'regular'
             })
         })
@@ -474,12 +536,9 @@
 
     // Run on load
     document.addEventListener('DOMContentLoaded', function() {
-        const checkedRadio = document.querySelector('input[name="service_id"]:checked');
-        if (checkedRadio) {
-            updateServiceSelection(checkedRadio.value, checkedRadio.dataset.price);
-        }
+        updateServiceSelection();
         const voucherParam = new URLSearchParams(window.location.search).get('voucher');
-        if (voucherParam && checkedRadio) {
+        if (voucherParam && getSelectedServiceIds().length > 0) {
             applyVoucher(true);
         }
     });
@@ -529,87 +588,89 @@
         }
     });
 
-    // Check slot availability from server saat tanggal diubah
+    // Check slot availability from server saat tanggal atau durasi servis berubah
     const bookingDateInput = document.getElementById('booking_date');
-    if (bookingDateInput) {
-        bookingDateInput.addEventListener('change', function() {
-            const selectedDate = this.value;
-            if (!selectedDate) return;
+    function refreshSlotAvailability() {
+        const selectedDate = bookingDateInput ? bookingDateInput.value : null;
+        if (!selectedDate) return;
 
-            const loader = document.getElementById('slotStatusLoading');
-            if (loader) loader.style.display = 'inline';
+        const loader = document.getElementById('slotStatusLoading');
+        if (loader) loader.style.display = 'inline';
 
-            fetch(`{{ route('booking.check-slots') }}?date=${selectedDate}`)
-                .then(res => res.json())
-                .then(data => {
-                    if (loader) loader.style.display = 'none';
-                    const sundayNotice = document.getElementById('sundayClosedNotice');
-                    const slotsGrid = document.getElementById('timeSlotsGrid');
+        fetch(`{{ route('booking.check-slots') }}?date=${selectedDate}&duration=${currentServiceDuration}`)
+            .then(res => res.json())
+            .then(data => {
+                if (loader) loader.style.display = 'none';
+                const sundayNotice = document.getElementById('sundayClosedNotice');
+                const slotsGrid = document.getElementById('timeSlotsGrid');
 
-                    if (data.is_closed) {
-                        if (sundayNotice) sundayNotice.style.display = 'block';
-                        if (slotsGrid) slotsGrid.style.display = 'none';
-                        document.querySelectorAll('.time-radio').forEach(r => {
-                            r.checked = false;
-                            r.disabled = true;
-                        });
-                        updateTimePillsStyle();
+                if (data.is_closed) {
+                    if (sundayNotice) sundayNotice.style.display = 'block';
+                    if (slotsGrid) slotsGrid.style.display = 'none';
+                    document.querySelectorAll('.time-radio').forEach(r => {
+                        r.checked = false;
+                        r.disabled = true;
+                    });
+                    updateTimePillsStyle();
+                    return;
+                }
+
+                if (sundayNotice) sundayNotice.style.display = 'none';
+                if (slotsGrid) slotsGrid.style.display = 'grid';
+                if (!data.slots) return;
+
+                let needsReselect = false;
+
+                document.querySelectorAll('.time-label').forEach(label => {
+                    const time = label.dataset.time;
+                    const slot = data.slots[time];
+                    const radio = label.querySelector('.time-radio');
+                    const badge = label.querySelector('.slot-badge');
+
+                    if (!slot) {
+                        label.style.display = 'none';
+                        radio.disabled = true;
+                        if (radio.checked) {
+                            radio.checked = false;
+                            needsReselect = true;
+                        }
                         return;
                     }
 
-                    if (sundayNotice) sundayNotice.style.display = 'none';
-                    if (slotsGrid) slotsGrid.style.display = 'grid';
-                    if (!data.slots) return;
-
-                    let needsReselect = false;
-
-                    document.querySelectorAll('.time-label').forEach(label => {
-                        const time = label.dataset.time;
-                        const slot = data.slots[time];
-                        const radio = label.querySelector('.time-radio');
-                        const badge = label.querySelector('.slot-badge');
-
-                        if (!slot) {
-                            // Jam di luar operasional (mis. 16:00 & 17:00 di hari Sabtu)
-                            label.style.display = 'none';
-                            radio.disabled = true;
-                            if (radio.checked) {
-                                radio.checked = false;
-                                needsReselect = true;
-                            }
-                            return;
+                    label.style.display = 'block';
+                    if (slot.is_full) {
+                        radio.disabled = true;
+                        if (radio.checked) {
+                            radio.checked = false;
+                            needsReselect = true;
                         }
-
-                        label.style.display = 'block';
-                        if (slot.is_full) {
-                            radio.disabled = true;
-                            if (radio.checked) {
-                                radio.checked = false;
-                                needsReselect = true;
-                            }
-                            if (badge) badge.textContent = 'PENUH';
-                        } else {
-                            radio.disabled = false;
-                            if (badge) badge.textContent = `Sisa ${slot.remaining}`;
+                        if (badge) {
+                            badge.textContent = slot.is_past ? 'LEWAT' : (slot.exceeds_hours ? 'TUTUP' : 'PENUH');
                         }
-                    });
-
-                    // Jika belum ada yang terpilih atau pilihan sebelumnya tidak tersedia, pilih slot pertama yang tersedia
-                    const anyChecked = document.querySelector('.time-radio:checked:not(:disabled)');
-                    if (needsReselect || !anyChecked) {
-                        const firstAvailable = document.querySelector('.time-radio:not(:disabled)');
-                        if (firstAvailable) {
-                            firstAvailable.checked = true;
-                        }
+                    } else {
+                        radio.disabled = false;
+                        if (badge) badge.textContent = `Sisa ${slot.remaining}`;
                     }
-
-                    updateTimePillsStyle();
-                })
-                .catch(err => {
-                    if (loader) loader.style.display = 'none';
-                    console.error('Gagal memuat status kuota slot:', err);
                 });
-        });
+
+                const anyChecked = document.querySelector('.time-radio:checked:not(:disabled)');
+                if (needsReselect || !anyChecked) {
+                    const firstAvailable = document.querySelector('.time-radio:not(:disabled)');
+                    if (firstAvailable) {
+                        firstAvailable.checked = true;
+                    }
+                }
+
+                updateTimePillsStyle();
+            })
+            .catch(err => {
+                if (loader) loader.style.display = 'none';
+                console.error('Gagal memuat status kuota slot:', err);
+            });
+    }
+
+    if (bookingDateInput) {
+        bookingDateInput.addEventListener('change', refreshSlotAvailability);
     }
 
     // Inisialisasi tampilan awal
@@ -709,6 +770,11 @@
     // Form submit validation & sync
     document.getElementById('bookingForm').addEventListener('submit', function(e) {
         syncHiddenValues();
+        if (getSelectedServiceIds().length === 0) {
+            alert('Silakan pilih minimal 1 jenis layanan servis.');
+            e.preventDefault();
+            return false;
+        }
         if (!hiddenBrand.value) {
             alert('Silakan pilih atau ketik merek kendaraan Anda.');
             e.preventDefault();

@@ -33,17 +33,21 @@ class BookingController extends Controller
     public function checkSlotQuota(Request $request)
     {
         $request->validate([
-            'date' => 'required|date',
+            'date'     => 'required|date',
+            'duration' => 'nullable|integer|min:1',
         ]);
 
-        $slots = Booking::getSlotAvailability($request->date);
+        $duration = max(1, (int) ($request->input('duration', 60)));
+        $slots = Booking::getSlotAvailability($request->date, $duration);
         $carbonDate = \Carbon\Carbon::parse($request->date);
 
         return response()->json([
-            'date'        => $request->date,
-            'is_closed'   => $carbonDate->isSunday(),
-            'is_saturday' => $carbonDate->isSaturday(),
-            'slots'       => $slots,
+            'date'             => $request->date,
+            'duration_minutes' => $duration,
+            'slots_needed'     => (int) ceil($duration / 60),
+            'is_closed'        => $carbonDate->isSunday(),
+            'is_saturday'      => $carbonDate->isSaturday(),
+            'slots'            => $slots,
         ]);
     }
 
@@ -54,6 +58,7 @@ class BookingController extends Controller
     {
         $code = strtoupper(trim($request->code ?? ''));
         $serviceId = $request->service_id;
+        $serviceIds = $request->input('service_ids', []);
         $bookingType = $request->booking_type ?? 'regular';
 
         if (!$code) {
@@ -78,7 +83,9 @@ class BookingController extends Controller
             $emergencyService = Service::where('category', 'Layanan Darurat')->first();
             $subtotal = (float)($emergencyService?->price ?? 100000);
         } else {
-            if ($serviceId) {
+            if (is_array($serviceIds) && count($serviceIds) > 0) {
+                $subtotal = (float) Service::whereIn('id', $serviceIds)->sum('price');
+            } elseif ($serviceId) {
                 $service = Service::find($serviceId);
                 $subtotal = (float)($service?->price ?? 0);
             }
@@ -202,7 +209,9 @@ class BookingController extends Controller
     public function createBooking(Request $request)
     {
         $request->validate([
-            'service_id'    => 'required|exists:services,id',
+            'service_ids'   => 'required_without:service_id|array|min:1',
+            'service_ids.*' => 'exists:services,id',
+            'service_id'    => 'nullable|exists:services,id',
             'vehicle_brand' => 'required|string|max:50',
             'vehicle_model' => 'required|string|max:50',
             'license_plate' => 'required|string|max:15',
@@ -211,13 +220,14 @@ class BookingController extends Controller
             'complaint'     => 'nullable|string|max:1000',
             'voucher_code'  => 'nullable|string|max:50',
         ], [
-            'service_id.required'    => 'Silakan pilih jenis layanan servis.',
-            'vehicle_brand.required' => 'Merek kendaraan wajib diisi (contoh: Toyota, Honda).',
-            'vehicle_model.required' => 'Tipe/Model mobil wajib diisi (contoh: Avanza, Brio).',
-            'license_plate.required' => 'Nomor plat polisi wajib diisi (contoh: D 1234 ABC).',
-            'booking_date.required'  => 'Tanggal booking wajib dipilih.',
-            'booking_date.after_or_equal' => 'Tanggal booking tidak boleh di masa lalu.',
-            'booking_time.required'  => 'Pilih jam kedatangan yang tersedia.',
+            'service_ids.required_without' => 'Silakan pilih minimal 1 jenis layanan servis.',
+            'service_ids.min'              => 'Silakan pilih minimal 1 jenis layanan servis.',
+            'vehicle_brand.required'       => 'Merek kendaraan wajib diisi (contoh: Toyota, Honda).',
+            'vehicle_model.required'       => 'Tipe/Model mobil wajib diisi (contoh: Avanza, Brio).',
+            'license_plate.required'       => 'Nomor plat polisi wajib diisi (contoh: D 1234 ABC).',
+            'booking_date.required'        => 'Tanggal booking wajib dipilih.',
+            'booking_date.after_or_equal'  => 'Tanggal booking tidak boleh di masa lalu.',
+            'booking_time.required'        => 'Pilih jam kedatangan yang tersedia.',
         ]);
 
         // Validasi hari operasional (Minggu tutup untuk servis reguler, Sabtu hanya s/d 15:00)
@@ -228,22 +238,42 @@ class BookingController extends Controller
             ]);
         }
 
-        if (!in_array($request->booking_time, Booking::getAvailableHoursForDate($request->booking_date), true)) {
+        $allowedHours = Booking::getAvailableHoursForDate($request->booking_date);
+        if (!in_array($request->booking_time, $allowedHours, true)) {
             return back()->withInput()->withErrors([
                 'booking_time' => 'Jam kedatangan yang dipilih berada di luar jam operasional hari tersebut (Sabtu buka pukul 08.00 – 15.00 WIB).'
             ]);
         }
 
-        // Validasi kuota maksimal 3 kendaraan per slot tanggal dan jam yang sama
-        if (!Booking::isSlotAvailable($request->booking_date, $request->booking_time)) {
-            $dateFormatted = \Carbon\Carbon::parse($request->booking_date)->translatedFormat('d F Y');
+        // Validasi jam yang sudah lewat pada hari ini
+        if (Booking::isPastSlot($request->booking_date, $request->booking_time)) {
             return back()->withInput()->withErrors([
-                'booking_time' => "Mohon maaf, slot kedatangan pada tanggal {$dateFormatted} pukul {$request->booking_time} WIB sudah penuh (maksimal " . Booking::MAX_PER_SLOT . " kendaraan per slot). Silakan pilih jam atau tanggal lain."
+                'booking_time' => 'Jam kedatangan yang dipilih sudah terlewat. Silakan pilih jam yang belum lewat.'
             ]);
         }
 
-        $service = Service::findOrFail($request->service_id);
-        $subtotal = (float)$service->price;
+        $serviceIds = $request->input('service_ids', []);
+        if (empty($serviceIds) && $request->filled('service_id')) {
+            $serviceIds = [$request->service_id];
+        }
+        $services = Service::whereIn('id', $serviceIds)->get();
+        if ($services->isEmpty()) {
+            return back()->withInput()->withErrors([
+                'service_ids' => 'Silakan pilih minimal 1 jenis layanan servis yang valid.'
+            ]);
+        }
+
+        $subtotal = (float) $services->sum('price');
+        $totalDuration = max(1, (int) $services->sum('estimated_duration'));
+
+        // Validasi kuota maksimal 3 kendaraan per slot untuk seluruh rentang durasi servis
+        if (!Booking::isSlotAvailable($request->booking_date, $request->booking_time, $totalDuration)) {
+            $dateFormatted = \Carbon\Carbon::parse($request->booking_date)->translatedFormat('d F Y');
+            return back()->withInput()->withErrors([
+                'booking_time' => "Mohon maaf, slot pada tanggal {$dateFormatted} pukul {$request->booking_time} WIB (estimasi {$totalDuration} menit) penuh atau melewati jam tutup bengkel. Silakan pilih jam atau tanggal lain."
+            ]);
+        }
+
         $voucher = null;
         $discountAmount = 0;
 
@@ -260,16 +290,15 @@ class BookingController extends Controller
         $totalPrice = max(0, $subtotal - $discountAmount);
 
         try {
-            $booking = DB::transaction(function() use ($request, $subtotal, $discountAmount, $totalPrice, $voucher) {
-                // Lock slot waktu untuk mencegah race condition (overbooking)
-                $currentBooked = Booking::where('booking_date', $request->booking_date)
-                    ->where('booking_time', $request->booking_time)
+            $booking = DB::transaction(function() use ($request, $services, $totalDuration, $subtotal, $discountAmount, $totalPrice, $voucher) {
+                // Lock baris booking pada tanggal tersebut untuk mencegah race condition (overbooking)
+                Booking::where('booking_date', $request->booking_date)
                     ->where('booking_type', 'regular')
                     ->where('status', '!=', 'cancelled')
                     ->lockForUpdate()
-                    ->count();
+                    ->get();
 
-                if ($currentBooked >= Booking::MAX_PER_SLOT) {
+                if (!Booking::isSlotAvailable($request->booking_date, $request->booking_time, $totalDuration)) {
                     throw new \RuntimeException('SLOT_FULL');
                 }
 
@@ -282,24 +311,36 @@ class BookingController extends Controller
                     $code = '67G-' . date('Ymd') . '-' . strtoupper(Str::random(4));
                 } while (Booking::where('booking_code', $code)->exists());
 
-                return Booking::create([
-                    'booking_code'    => $code,
-                    'user_id'         => auth()->id(),
-                    'service_id'      => $request->service_id,
-                    'booking_type'    => 'regular',
-                    'voucher_id'      => $voucher?->id,
-                    'voucher_code'    => $voucher?->code,
-                    'vehicle_brand'   => trim($request->vehicle_brand),
-                    'vehicle_model'   => trim($request->vehicle_model),
-                    'license_plate'   => strtoupper(trim($request->license_plate)),
-                    'booking_date'    => $request->booking_date,
-                    'booking_time'    => $request->booking_time,
-                    'subtotal_price'  => $subtotal,
-                    'discount_amount' => $discountAmount,
-                    'total_price'     => $totalPrice,
-                    'complaint'       => $request->complaint,
-                    'status'          => 'pending',
+                $booking = Booking::create([
+                    'booking_code'       => $code,
+                    'user_id'            => auth()->id(),
+                    'service_id'         => $services->first()->id,
+                    'booking_type'       => 'regular',
+                    'voucher_id'         => $voucher?->id,
+                    'voucher_code'       => $voucher?->code,
+                    'vehicle_brand'      => trim($request->vehicle_brand),
+                    'vehicle_model'      => trim($request->vehicle_model),
+                    'license_plate'      => strtoupper(trim($request->license_plate)),
+                    'booking_date'       => $request->booking_date,
+                    'booking_time'       => $request->booking_time,
+                    'estimated_duration' => $totalDuration,
+                    'subtotal_price'     => $subtotal,
+                    'discount_amount'    => $discountAmount,
+                    'total_price'        => $totalPrice,
+                    'complaint'          => $request->complaint,
+                    'status'             => 'pending',
                 ]);
+
+                $pivotData = [];
+                foreach ($services as $svc) {
+                    $pivotData[$svc->id] = [
+                        'price'              => $svc->price,
+                        'estimated_duration' => $svc->estimated_duration ?? 60,
+                    ];
+                }
+                $booking->services()->attach($pivotData);
+
+                return $booking;
             });
         } catch (\RuntimeException $e) {
             if ($e->getMessage() === 'SLOT_FULL') {
@@ -313,7 +354,7 @@ class BookingController extends Controller
 
         // Kirim Push Notification PWA ke semua Admin
         $custName = auth()->user()?->name ?? 'Pelanggan';
-        $svcName  = $booking->service?->name ?? 'Servis Bengkel';
+        $svcName  = $booking->service_names;
         WebPushService::sendToAdmins(
             '📅 Booking Servis Baru!',
             "{$custName} ({$booking->license_plate}) — {$svcName}",
@@ -361,7 +402,7 @@ class BookingController extends Controller
             abort(403, 'Akses ditolak.');
         }
 
-        $booking->load(['service', 'user']);
+        $booking->load(['service', 'services', 'user']);
         return view('booking.show', compact('booking'));
     }
 

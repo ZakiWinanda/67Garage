@@ -171,7 +171,26 @@
                         PAKET LAYANAN
                     </h3>
 
-                    @if($booking->service)
+                    @if($booking->services->isNotEmpty())
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                            @foreach($booking->services as $svc)
+                                <div style="display:flex;justify-content:space-between;align-items:center;background:var(--gray-50);padding:12px 18px;border-radius:10px;">
+                                    <div>
+                                        <div style="font-weight:700;font-size:15px;color:var(--gray-900);">{{ $svc->name }}</div>
+                                        <div style="font-size:12px;color:var(--gray-500);margin-top:2px;">
+                                            Kategori: {{ $svc->category }} &bull; Estimasi: ~{{ $svc->pivot->estimated_duration ?? $svc->estimated_duration }} menit
+                                        </div>
+                                    </div>
+                                    <div style="font-family:var(--font-mono);font-size:15px;font-weight:900;color:#b45309;">
+                                        Rp {{ number_format((float) ($svc->pivot->price ?? $svc->price), 0, ',', '.') }}
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div style="margin-top:8px;font-size:12px;font-weight:700;color:#92400e;text-align:right;">
+                            <i class="fas fa-clock"></i> Total Estimasi Pengerjaan: ~{{ $booking->total_estimated_duration }} menit
+                        </div>
+                    @elseif($booking->service)
                         <div style="display:flex;justify-content:space-between;align-items:center;background:var(--gray-50);padding:14px 18px;border-radius:10px;">
                             <div>
                                 <div style="font-weight:700;font-size:15px;color:var(--gray-900);">{{ $booking->service->name }}</div>

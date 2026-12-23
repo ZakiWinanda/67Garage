@@ -25,6 +25,7 @@ class Booking extends Model
         'license_plate',
         'booking_date',
         'booking_time',
+        'estimated_duration',
         'latitude',
         'longitude',
         'emergency_address',
@@ -44,6 +45,7 @@ class Booking extends Model
 
     protected $casts = [
         'booking_date'           => 'date',
+        'estimated_duration'     => 'integer',
         'latitude'               => 'float',
         'longitude'              => 'float',
         'subtotal_price'         => 'decimal:2',
@@ -69,6 +71,35 @@ class Booking extends Model
     public function service()
     {
         return $this->belongsTo(Service::class);
+    }
+
+    public function services()
+    {
+        return $this->belongsToMany(Service::class, 'booking_service')
+            ->withPivot(['price', 'estimated_duration'])
+            ->withTimestamps();
+    }
+
+    public function getServiceNamesAttribute(): string
+    {
+        if ($this->relationLoaded('services') ? $this->services->isNotEmpty() : $this->services()->exists()) {
+            return $this->services->pluck('name')->implode(', ');
+        }
+
+        return $this->service?->name ?? 'Servis Umum / Darurat';
+    }
+
+    public function getTotalEstimatedDurationAttribute(): int
+    {
+        if ($this->estimated_duration && $this->estimated_duration > 0) {
+            return (int) $this->estimated_duration;
+        }
+
+        if ($this->relationLoaded('services') ? $this->services->isNotEmpty() : $this->services()->exists()) {
+            return (int) $this->services->sum('estimated_duration');
+        }
+
+        return (int) ($this->service?->estimated_duration ?? 60);
     }
 
     public function voucher()
@@ -171,33 +202,112 @@ class Booking extends Model
     }
 
     /**
-     * Cek ketersediaan slot waktu pada tanggal tertentu (maksimal 3 per slot)
+     * Hitung daftar jam slot yang terpakai oleh satu booking berdasarkan jam mulai dan total durasi (menit).
      */
-    public static function getSlotAvailability(string $date): array
+    public static function getOccupiedHoursForBooking(string $startTime, int $durationMinutes, array $allowedHours): array
+    {
+        $startIndex = array_search($startTime, $allowedHours, true);
+        if ($startIndex === false) {
+            return [];
+        }
+
+        $slotsNeeded = max(1, (int) ceil($durationMinutes / 60));
+        if ($startIndex + $slotsNeeded > count($allowedHours)) {
+            return [];
+        }
+
+        return array_slice($allowedHours, $startIndex, $slotsNeeded);
+    }
+
+    /**
+     * Cek apakah tanggal dan jam slot sudah lewat dari waktu saat ini (WIB).
+     */
+    public static function isPastSlot(string $date, string $time): bool
+    {
+        $now = \Carbon\Carbon::now('Asia/Jakarta');
+        $slotDateTime = \Carbon\Carbon::parse($date . ' ' . $time, 'Asia/Jakarta');
+
+        return $slotDateTime->lte($now);
+    }
+
+    /**
+     * Cek ketersediaan slot waktu pada tanggal tertentu (maksimal 3 per slot),
+     * memperhitungkan durasi multi-servis dan jam yang sudah lewat.
+     */
+    public static function getSlotAvailability(string $date, int $durationMinutes = 60): array
     {
         $allowedHours = self::getAvailableHoursForDate($date);
         if (empty($allowedHours)) {
             return [];
         }
 
-        $counts = self::where('booking_date', $date)
+        $existingBookings = self::with(['service', 'services'])
+            ->where('booking_date', $date)
             ->where('booking_type', 'regular')
             ->where('status', '!=', 'cancelled')
-            ->selectRaw('booking_time, count(*) as total')
-            ->groupBy('booking_time')
-            ->pluck('total', 'booking_time')
-            ->all();
+            ->get();
 
+        $counts = array_fill_keys($allowedHours, 0);
+        foreach ($existingBookings as $existing) {
+            $dur = $existing->total_estimated_duration;
+            $occupied = self::getOccupiedHoursForBooking($existing->booking_time, $dur, $allowedHours);
+            foreach ($occupied as $occHour) {
+                $counts[$occHour] = ($counts[$occHour] ?? 0) + 1;
+            }
+        }
+
+        $slotsNeeded = max(1, (int) ceil($durationMinutes / 60));
+        $totalAllowed = count($allowedHours);
         $slots = [];
-        foreach ($allowedHours as $hour) {
-            $booked = (int)($counts[$hour] ?? 0);
-            $remaining = max(0, self::MAX_PER_SLOT - $booked);
+
+        foreach ($allowedHours as $idx => $hour) {
+            $isPast = self::isPastSlot($date, $hour);
+            $exceedsHours = ($idx + $slotsNeeded) > $totalAllowed;
+
+            if ($isPast) {
+                $slots[$hour] = [
+                    'time'          => $hour,
+                    'booked'        => (int) ($counts[$hour] ?? 0),
+                    'remaining'     => 0,
+                    'max'           => self::MAX_PER_SLOT,
+                    'is_full'       => true,
+                    'is_past'       => true,
+                    'exceeds_hours' => false,
+                ];
+                continue;
+            }
+
+            if ($exceedsHours) {
+                $slots[$hour] = [
+                    'time'          => $hour,
+                    'booked'        => (int) ($counts[$hour] ?? 0),
+                    'remaining'     => 0,
+                    'max'           => self::MAX_PER_SLOT,
+                    'is_full'       => true,
+                    'is_past'       => false,
+                    'exceeds_hours' => true,
+                ];
+                continue;
+            }
+
+            // Cek kapasitas minimum di seluruh rentang slot yang dibutuhkan
+            $minRemaining = self::MAX_PER_SLOT;
+            for ($offset = 0; $offset < $slotsNeeded; $offset++) {
+                $checkHour = $allowedHours[$idx + $offset];
+                $bookedAtHour = (int) ($counts[$checkHour] ?? 0);
+                $remAtHour = max(0, self::MAX_PER_SLOT - $bookedAtHour);
+                $minRemaining = min($minRemaining, $remAtHour);
+            }
+
+            $booked = (int) ($counts[$hour] ?? 0);
             $slots[$hour] = [
-                'time'      => $hour,
-                'booked'    => $booked,
-                'remaining' => $remaining,
-                'max'       => self::MAX_PER_SLOT,
-                'is_full'   => $booked >= self::MAX_PER_SLOT,
+                'time'          => $hour,
+                'booked'        => $booked,
+                'remaining'     => $minRemaining,
+                'max'           => self::MAX_PER_SLOT,
+                'is_full'       => $minRemaining <= 0,
+                'is_past'       => false,
+                'exceeds_hours' => false,
             ];
         }
 
@@ -205,20 +315,20 @@ class Booking extends Model
     }
 
     /**
-     * Cek apakah slot tanggal dan jam tertentu masih bisa dibooking
+     * Cek apakah slot tanggal dan jam tertentu masih bisa dibooking untuk durasi tertentu
      */
-    public static function isSlotAvailable(string $date, string $time): bool
+    public static function isSlotAvailable(string $date, string $time, int $durationMinutes = 60): bool
     {
-        if (!in_array($time, self::getAvailableHoursForDate($date), true)) {
+        $allowedHours = self::getAvailableHoursForDate($date);
+        if (!in_array($time, $allowedHours, true)) {
             return false;
         }
 
-        $count = self::where('booking_date', $date)
-            ->where('booking_time', $time)
-            ->where('booking_type', 'regular')
-            ->where('status', '!=', 'cancelled')
-            ->count();
+        if (self::isPastSlot($date, $time)) {
+            return false;
+        }
 
-        return $count < self::MAX_PER_SLOT;
+        $slots = self::getSlotAvailability($date, $durationMinutes);
+        return isset($slots[$time]) && !$slots[$time]['is_full'];
     }
 }
