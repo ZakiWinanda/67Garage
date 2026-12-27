@@ -296,7 +296,7 @@ class BookingController extends Controller
         try {
             $booking = DB::transaction(function() use ($request, $services, $totalDuration, $subtotal, $discountAmount, $totalPrice, $voucher) {
                 // Lock baris booking pada tanggal tersebut untuk mencegah race condition (overbooking)
-                Booking::where('booking_date', $request->booking_date)
+                Booking::whereDate('booking_date', $request->booking_date)
                     ->where('booking_type', 'regular')
                     ->where('status', '!=', 'cancelled')
                     ->lockForUpdate()

@@ -242,7 +242,7 @@ class Booking extends Model
         }
 
         $existingBookings = self::with(['service', 'services'])
-            ->where('booking_date', $date)
+            ->whereDate('booking_date', $date)
             ->where('booking_type', 'regular')
             ->where('status', '!=', 'cancelled')
             ->get();
